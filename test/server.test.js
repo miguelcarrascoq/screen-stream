@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const { WebSocket } = require('ws');
-const { createApp, listen } = require('../src/server');
+const { createApp, listen } = require('../src/signaling');
 
 async function read(url, options) {
   return new Promise((resolve, reject) => {
@@ -34,8 +34,10 @@ async function withServer(fn) {
 
 test('the viewer requires the session token and the player page is served', async () => {
   await withServer(async (port) => {
-    const missing = await read('http://127.0.0.1:' + port + '/');
-    assert.equal(missing.status, 404);
+    const root = await read('http://127.0.0.1:' + port + '/');
+    assert.equal(root.status, 200);
+    assert.match(root.body, /Esperando la pantalla del Mac/);
+    assert.match(root.body, /<video/);
 
     const wrong = await read('http://127.0.0.1:' + port + '/v/other/');
     assert.equal(wrong.status, 404);

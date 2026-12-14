@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const { createApp, listen } = require('../src/server');
+const { createApp, listen } = require('../src/signaling');
 
 test('a canvas stream reaches the viewer through the signaling server', { timeout: 60000 }, async () => {
   const app = createApp({ token: 'loop' });

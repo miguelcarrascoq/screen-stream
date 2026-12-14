@@ -1,6 +1,6 @@
 const { app, BrowserWindow, desktopCapturer, session, ipcMain, systemPreferences, globalShortcut, powerSaveBlocker } = require('electron');
 const path = require('path');
-const { createApp, listen } = require('../src/server');
+const { createApp, listen } = require('../src/signaling');
 const { viewerUrls } = require('../src/lan');
 
 const PORT = 9477;

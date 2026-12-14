@@ -77,6 +77,17 @@ function createApp(options) {
       return;
     }
 
+    if (url.pathname === '/' || url.pathname === '/index.html' || url.pathname === '/viewer.js' || url.pathname === '/sdp.js') {
+      const asset = url.pathname === '/viewer.js' ? FILES['/viewer.js'] : url.pathname === '/sdp.js' ? FILES['/sdp.js'] : FILES['/'];
+      if (method === 'HEAD') {
+        res.writeHead(200, { 'Content-Type': asset.type, 'Cache-Control': 'no-store' });
+        res.end();
+        return;
+      }
+      sendFile(res, asset.file, asset.type);
+      return;
+    }
+
     const match = url.pathname.match(/^\/v\/([^/]+)(\/.*)?$/);
     if (!match || match[1] !== token) {
       sendText(res, 404, 'not found');
