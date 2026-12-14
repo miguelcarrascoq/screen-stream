@@ -1,0 +1,109 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const http = require('node:http');
+const { WebSocket } = require('ws');
+const { createApp, listen } = require('../src/server');
+
+async function read(url, options) {
+  return new Promise((resolve, reject) => {
+    const req = http.request(url, options || {}, (res) => {
+      const chunks = [];
+      res.on('data', (chunk) => chunks.push(chunk));
+      res.on('end', () => {
+        resolve({
+          status: res.statusCode,
+          location: res.headers.location,
+          body: Buffer.concat(chunks).toString('utf8'),
+        });
+      });
+    });
+    req.on('error', reject);
+    req.end();
+  });
+}
+
+async function withServer(fn) {
+  const app = createApp({ token: 'test-token' });
+  const port = await listen(app, 0, '127.0.0.1');
+  try {
+    await fn(port);
+  } finally {
+    await app.close();
+  }
+}
+
+test('the viewer requires the session token and the player page is served', async () => {
+  await withServer(async (port) => {
+    const missing = await read('http://127.0.0.1:' + port + '/');
+    assert.equal(missing.status, 404);
+
+    const wrong = await read('http://127.0.0.1:' + port + '/v/other/');
+    assert.equal(wrong.status, 404);
+
+    const redirect = await read('http://127.0.0.1:' + port + '/v/test-token');
+    assert.equal(redirect.status, 302);
+    assert.equal(redirect.location, '/v/test-token/');
+
+    const page = await read('http://127.0.0.1:' + port + '/v/test-token/');
+    assert.equal(page.status, 200);
+    assert.match(page.body, /Esperando la pantalla del Mac/);
+    assert.match(page.body, /<video/);
+  });
+});
+
+test('state-changing requests from another site are refused', async () => {
+  await withServer(async (port) => {
+    const blocked = await read('http://127.0.0.1:' + port + '/v/test-token/', {
+      method: 'POST',
+      headers: { 'Sec-Fetch-Site': 'cross-site' },
+    });
+    assert.equal(blocked.status, 403);
+
+    const untagged = await read('http://127.0.0.1:' + port + '/v/test-token/', { method: 'POST' });
+    assert.equal(untagged.status, 405);
+  });
+});
+
+test('signaling relays the offer to the viewer and rejects a cross-site socket', async () => {
+  await withServer(async (port) => {
+    const url = 'ws://127.0.0.1:' + port + '/v/test-token/ws';
+    const sender = new WebSocket(url);
+    const viewer = new WebSocket(url);
+    await Promise.all([opened(sender), opened(viewer)]);
+
+    const readyPromise = onceMessage(sender, (message) => message.type === 'viewer-ready');
+    const offerPromise = onceMessage(viewer, (message) => message.type === 'offer');
+    sender.send(JSON.stringify({ type: 'join', role: 'sender' }));
+    viewer.send(JSON.stringify({ type: 'join', role: 'viewer' }));
+    assert.equal((await readyPromise).type, 'viewer-ready');
+
+    sender.send(JSON.stringify({ type: 'offer', sdp: 'v=0' }));
+    assert.equal((await offerPromise).sdp, 'v=0');
+
+    sender.close();
+    viewer.close();
+
+    const blocked = new WebSocket(url, { headers: { 'Sec-Fetch-Site': 'cross-site' } });
+    const error = await new Promise((resolve) => {
+      blocked.on('unexpected-response', (_req, res) => resolve(res.statusCode));
+      blocked.on('error', () => resolve('error'));
+    });
+    assert.equal(error, 403);
+  });
+});
+
+function opened(socket) {
+  return new Promise((resolve, reject) => {
+    socket.once('open', resolve);
+    socket.once('error', reject);
+  });
+}
+
+function onceMessage(socket, predicate) {
+  return new Promise((resolve) => {
+    socket.on('message', (data) => {
+      const message = JSON.parse(data.toString());
+      if (predicate(message)) resolve(message);
+    });
+  });
+}

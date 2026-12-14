@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Espejo QM43C</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #121417;
+      --panel: #1c2026;
+      --line: #2d343e;
+      --text: #e7ecf2;
+      --muted: #9aa4b2;
+      --accent: #d7e26a;
+      --danger: #e15b4c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font: 15px/1.45 "Segoe UI", sans-serif;
+    }
+    main {
+      max-width: 420px;
+      margin: 0 auto;
+      padding: 22px 18px 28px;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      font-weight: 650;
+      letter-spacing: -0.03em;
+    }
+    .lead {
+      margin: 0 0 18px;
+      color: var(--muted);
+    }
+    section {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    h2 {
+      margin: 0 0 10px;
+      font-size: 13px;
+      font-weight: 650;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    #access {
+      background: #3a2a18;
+      border-color: #6a4b22;
+      color: #f3ddb0;
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+    .screens { display: grid; gap: 8px; }
+    .screen {
+      display: grid;
+      grid-template-columns: 112px 1fr;
+      gap: 10px;
+      align-items: center;
+      width: 100%;
+      text-align: left;
+      padding: 6px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: #14181d;
+      color: inherit;
+      cursor: pointer;
+    }
+    .screen img {
+      width: 112px;
+      height: 63px;
+      object-fit: cover;
+      border-radius: 6px;
+      background: #000;
+    }
+    .screen.selected { border-color: var(--accent); }
+    .row { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+    fieldset {
+      border: 0;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 8px;
+    }
+    label.choice {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 8px;
+      align-items: start;
+    }
+    label.choice small { display: block; color: var(--muted); }
+    .check { display: flex; gap: 8px; align-items: flex-start; color: var(--muted); }
+    button, .ghost {
+      font: inherit;
+      border-radius: 10px;
+      border: 0;
+      cursor: pointer;
+    }
+    #start {
+      width: 100%;
+      margin-top: 12px;
+      padding: 12px 14px;
+      background: var(--accent);
+      color: #1a1d08;
+      font-weight: 700;
+    }
+    #start.stop { background: var(--danger); color: #fff; }
+    #start:disabled { opacity: 0.6; cursor: wait; }
+    .ghost {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--line);
+      padding: 6px 10px;
+    }
+    .url-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; margin-top: 8px; }
+    code {
+      display: block;
+      overflow-wrap: anywhere;
+      font-size: 12px;
+      background: #101317;
+      border-radius: 8px;
+      padding: 8px;
+    }
+    #status { margin: 12px 0 0; font-weight: 650; }
+    #stats { margin: 4px 0 0; color: var(--muted); min-height: 1.2em; }
+    .empty { margin: 0; color: var(--muted); }
+    .hint { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Pantalla completa del Mac</h1>
+    <p class="lead">Se transmite el monitor entero, con el escritorio, las ventanas y el puntero. La tele solo abre un reproductor.</p>
+    <p id="access" hidden></p>
+    <section>
+      <div class="row">
+        <h2>Monitor</h2>
+        <button class="ghost" id="refresh" type="button">Actualizar</button>
+      </div>
+      <div class="screens" id="screens"></div>
+    </section>
+    <section>
+      <h2>Calidad</h2>
+      <fieldset>
+        <label class="choice">
+          <input type="radio" name="preset" value="fluido" checked>
+          <span>Fluido <small>1280×720 a 30 fps. Es el ajuste de baja latencia para la QM43C.</small></span>
+        </label>
+        <label class="choice">
+          <input type="radio" name="preset" value="nitido">
+          <span>Nítido <small>1920×1080 a 30 fps. Más detalle, más trabajo para el decodificador.</small></span>
+        </label>
+      </fieldset>
+    </section>
+    <section>
+      <h2>URL de la tele</h2>
+      <p class="hint">Ábrela en el navegador de la QM43C. El Mac y la tele tienen que estar en la misma red. La misma dirección sale en la consola.</p>
+      <div id="urls"></div>
+    </section>
+    <label class="check">
+      <input id="hide-window" type="checkbox">
+      <span>Ocultar esta ventana al transmitir, para que no salga en el monitor. Command+Shift+M la trae de vuelta.</span>
+    </label>
+    <button id="start" type="button">Transmitir este monitor</button>
+    <p id="status">Elige el monitor y pulsa transmitir. La captura todavía no empieza.</p>
+    <p id="stats"></p>
+  </main>
+  <script src="sdp.js"></script>
+  <script src="sender.js"></script>
+</body>
+</html>
