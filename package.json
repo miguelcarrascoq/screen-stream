@@ -8,6 +8,9 @@
   "scripts": {
     "start": "electron .",
     "build": "node scripts/build.js",
+    "dist:mac": "electron-builder --mac zip --x64 --arm64",
+    "dist:win": "electron-builder --win nsis --x64",
+    "dist": "npm run dist:mac && npm run dist:win",
     "test": "node --test test/*.test.js"
   },
   "dependencies": {
@@ -15,6 +18,40 @@
   },
   "devDependencies": {
     "electron": "45.7.0",
+    "electron-builder": "26.18.0",
     "playwright": "1.66.0"
+  },
+  "build": {
+    "appId": "cl.espejo.qm43c",
+    "productName": "Espejo",
+    "asar": true,
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "electron/**/*",
+      "src/**/*",
+      "public/**/*",
+      "package.json"
+    ],
+    "mac": {
+      "category": "public.app-category.utilities",
+      "target": ["zip"],
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "extendInfo": {
+        "NSScreenCaptureUsageDescription": "Espejo captures a screen or a window to show it on your TV."
+      }
+    },
+    "win": {
+      "target": ["nsis"]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true
+    }
   }
 }

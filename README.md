@@ -42,6 +42,16 @@ Inglés es el idioma por defecto. Si Windows o macOS están en español (`es`, `
 
 La tele no tiene selector. Usa el idioma de su navegador: español si el televisor está en español, inglés en cualquier otro caso.
 
+## Binarios
+
+`npm run dist:mac` genera dos archivos en `dist/`: `Espejo-1.0.0-arm64-mac.zip` (Apple Silicon) y `Espejo-1.0.0-mac.zip` (Intel). Dentro está `Espejo.app`. `npm run dist:win` genera `Espejo Setup 1.0.0.exe`, el instalador de Windows de 64 bits.
+
+Esos archivos no van al repositorio. No hay una página pública de descarga: hay que pasar el zip o el instalador a quien vaya a usarlo.
+
+La firma de Apple no se puede hacer desde Linux. Hace falta un Mac con el certificado **Developer ID Application** en el llavero, y luego notarizar. La cuenta de desarrollador, por sí sola, no firma el archivo. Sin firma, la primera vez en el Mac se abre con clic derecho sobre Espejo → Abrir. El permiso de Grabación de pantalla hay que dárselo a **Espejo**, no a Electron.
+
+El instalador de Windows tampoco está firmado. SmartScreen avisa; se continúa con Más información → Ejecutar de todas formas. El certificado de Apple no firma ejecutables de Windows.
+
 ## Permiso en el Mac
 
 La primera captura pide Grabación de pantalla. Si no llega imagen:
