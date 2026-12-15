@@ -12,7 +12,7 @@ The current release is [v1.0.0](https://github.com/miguelcarrascoq/screen-stream
 - [Espejo 1.0.0 for Intel Macs](https://github.com/miguelcarrascoq/screen-stream/releases/download/v1.0.0/Espejo-1.0.0-x64-mac.zip)
 - [Espejo 1.0.0 for Windows (64-bit installer)](https://github.com/miguelcarrascoq/screen-stream/releases/download/v1.0.0/Espejo-Setup-1.0.0.exe)
 
-Unzip the Mac archive and open `Espejo.app`. The Mac builds are signed with a Developer ID Application certificate and notarized, so Gatekeeper opens them normally. Grant Screen Recording to **Espejo**, not to Electron.
+Unzip the Mac archive and open `Espejo.app`. The Mac builds are signed with a Developer ID Application certificate. Notarization is not in this release: Apple reports that a required developer agreement for the signing team is missing or expired. The first time you open the app, Control-click `Espejo.app` and choose Open. Grant Screen Recording to **Espejo**, not to Electron.
 
 The Windows installer is not code-signed. SmartScreen warns the first time; continue with More info → Run anyway. An Apple certificate cannot sign a Windows executable.
 
@@ -61,7 +61,7 @@ The TV has no selector. It uses the browser language: Spanish when the televisio
 Those files are not committed. Apple signing has to happen on a Mac that has the **Developer ID Application** certificate in the keychain, followed by notarization. A developer account on its own does not sign the file.
 
 ```bash
-export CSC_NAME="Developer ID Application: Your Name (TEAMID)"
+export CSC_NAME="Your Name (TEAMID)"
 export APPLE_ID="your-apple-id"
 export APPLE_APP_SPECIFIC_PASSWORD="your-app-specific-password"
 export APPLE_TEAM_ID="YOUR_TEAM_ID"
