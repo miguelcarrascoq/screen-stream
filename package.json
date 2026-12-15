@@ -36,6 +36,7 @@
     ],
     "mac": {
       "category": "public.app-category.utilities",
+      "artifactName": "Espejo-${version}-${arch}-mac.${ext}",
       "target": ["zip"],
       "hardenedRuntime": true,
       "gatekeeperAssess": false,
@@ -46,6 +47,7 @@
       }
     },
     "win": {
+      "artifactName": "Espejo-Setup-${version}.${ext}",
       "target": ["nsis"]
     },
     "nsis": {
