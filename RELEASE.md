@@ -8,6 +8,8 @@ Espejo usa [Semantic Versioning 2.0.0](https://semver.org/lang/es/): `MAYOR.MENO
 
 Este archivo sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). La versión publicada es la de `package.json`. Esa misma cadena queda en la app de Mac, en el instalador de Windows y en la ventana de control.
 
+Un commit `feat` sube la menor, y `fix` o `perf` suben el parche. El hook `commit-msg` escribe la entrada en este archivo. `docs`, `chore`, `test` y el resto no cambian el número.
+
 ## [1.0.1] - 2026-12-14
 
 ### Cambiado

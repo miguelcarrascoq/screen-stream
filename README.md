@@ -56,7 +56,7 @@ The TV has no selector. It uses the browser language: Spanish when the televisio
 
 ## Rebuilding the binaries
 
-`npm run dist:mac` writes `dist/Espejo-<version>-arm64-mac.zip` (Apple Silicon) and `dist/Espejo-<version>-x64-mac.zip` (Intel). `<version>` is the `version` field in `package.json`. Each zip contains `Espejo.app`. `npm run dist:win` writes `dist/Espejo-Setup-<version>.exe`, the 64-bit Windows installer.
+`npm run dist:mac` writes `dist/Espejo-<version>-arm64-mac.zip` (Apple Silicon) and `dist/Espejo-<version>-x64-mac.zip` (Intel). `<version>` is the `version` field in `package.json`. Each zip contains `Espejo.app`. `npm run dist:win` writes `dist/Espejo-Setup-<version>.exe`, the 64-bit Windows installer. A `feat` commit bumps the minor version, and `fix` or `perf` bumps the patch. The commit-msg hook records that entry in [RELEASE.md](RELEASE.md). `docs`, `chore`, and `test` commits do not change the version.
 
 Those files are not committed. Apple signing has to happen on a Mac that has the **Developer ID Application** certificate in the keychain, followed by notarization. A developer account on its own does not sign the file.
 

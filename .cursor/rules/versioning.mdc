@@ -1,0 +1,24 @@
+---
+description: Versionado semver automático al commitear cambios de producto
+alwaysApply: true
+---
+
+# Versionado al commitear
+
+El hook `commit-msg` ejecuta `scripts/version-commit.js`. Si el mensaje lo pide, sube `package.json`, `package-lock.json` y `RELEASE.md` dentro del mismo commit. No edites el número a mano.
+
+Usa Conventional Commits. El asunto, sin el prefijo, queda como viñeta en `RELEASE.md`: una frase que se entienda sola.
+
+- `feat:` sube MENOR y anota en Añadido.
+- `fix:` sube PARCHE y anota en Corregido.
+- `perf:` sube PARCHE y anota en Cambiado.
+- `tipo!:` o un pie `BREAKING CHANGE:` sube MAYOR.
+- `docs:`, `chore:`, `test:`, `ci:`, `style:`, `build:` y `refactor:` no cambian la versión.
+
+```
+fix: Gatekeeper abre la app notarizada.
+
+perf: baja la latencia del video en la QM43C.
+```
+
+Si `package.json` ya está por delante de HEAD y `RELEASE.md` ya tiene esa sección, no vuelvas a subir el número.

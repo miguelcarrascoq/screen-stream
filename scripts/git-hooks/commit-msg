@@ -1,0 +1,17 @@
+#!/bin/sh
+# Sube la versión del producto cuando el mensaje es feat, fix o perf.
+set -e
+root=$(git rev-parse --show-toplevel)
+message=$1
+case "$message" in
+  /*) ;;
+  *) message="$(pwd)/$message" ;;
+esac
+if ! command -v node >/dev/null 2>&1; then
+  if [ -s "$HOME/.nvm/nvm.sh" ]; then
+    # shellcheck disable=SC1090
+    . "$HOME/.nvm/nvm.sh"
+  fi
+fi
+cd "$root"
+node scripts/version-commit.js "$message"
