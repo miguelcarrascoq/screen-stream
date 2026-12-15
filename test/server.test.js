@@ -32,6 +32,15 @@ async function withServer(fn) {
   }
 }
 
+test('the default session code is six digits', async () => {
+  const app = createApp();
+  try {
+    assert.match(app.token, /^\d{6}$/);
+  } finally {
+    await app.close();
+  }
+});
+
 test('the viewer requires the session token and the player page is served', async () => {
   await withServer(async (port) => {
     const root = await read('http://127.0.0.1:' + port + '/');

@@ -6,11 +6,11 @@ You can share the whole monitor or a single window. With a window, the rest of t
 
 ## Download
 
-The current release is [v1.0.1](https://github.com/miguelcarrascoq/screen-stream/releases/latest). The version history is in [RELEASE.md](RELEASE.md). Versions follow [Semantic Versioning](https://semver.org/).
+The current release is [v1.1.0](https://github.com/miguelcarrascoq/screen-stream/releases/latest). The version history is in [RELEASE.md](RELEASE.md). Versions follow [Semantic Versioning](https://semver.org/).
 
-- [Espejo 1.0.1 for Apple Silicon](https://github.com/miguelcarrascoq/screen-stream/releases/download/v1.0.1/Espejo-1.0.1-arm64-mac.zip)
-- [Espejo 1.0.1 for Intel Macs](https://github.com/miguelcarrascoq/screen-stream/releases/download/v1.0.1/Espejo-1.0.1-x64-mac.zip)
-- [Espejo 1.0.1 for Windows (64-bit installer)](https://github.com/miguelcarrascoq/screen-stream/releases/download/v1.0.1/Espejo-Setup-1.0.1.exe)
+- [Espejo 1.1.0 for Apple Silicon](https://github.com/miguelcarrascoq/screen-stream/releases/download/v1.1.0/Espejo-1.1.0-arm64-mac.zip)
+- [Espejo 1.1.0 for Intel Macs](https://github.com/miguelcarrascoq/screen-stream/releases/download/v1.1.0/Espejo-1.1.0-x64-mac.zip)
+- [Espejo 1.1.0 for Windows (64-bit installer)](https://github.com/miguelcarrascoq/screen-stream/releases/download/v1.1.0/Espejo-Setup-1.1.0.exe)
 
 Unzip the Mac archive and open `Espejo.app`. The Mac builds are signed with a Developer ID Application certificate and notarized, so Gatekeeper opens them. Grant Screen Recording to **Espejo**, not to Electron.
 
@@ -33,7 +33,7 @@ The console prints one address for each local IPv4, in the system language. For 
 
 ```text
 Open this URL on the TV:
-  http://192.168.1.23:9477/v/……/
+  http://192.168.1.23:9477/v/482913/
 ```
 
 Open it in the QM43C browser. In the control window choose **Entire screen** or **One window** and start sharing. **Smooth** (1280×720 at 30 fps) is the low-latency preset. **Sharp** raises that to 1080p30.
@@ -87,7 +87,7 @@ Audio is not sent. Mixing audio and video in the TV browser grows the buffer and
 
 The TV browser is Chromium 94 (firmware may update it). Open the built-in browser, enter the URL from the console, and leave that page on screen. The video fills the viewport. Any key or tap requests full screen, in case the browser was not already there.
 
-The URL carries a session token. Without that token the page does not exist, so another computer on the network cannot see the picture just by knowing the port.
+The last part of the URL is a six-digit code, not a long secret. Without that code the page does not exist, so another computer on the network cannot see the picture just by knowing the port.
 
 ## What this optimizes for
 

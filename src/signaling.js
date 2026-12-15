@@ -50,9 +50,13 @@ function sendText(res, status, body) {
   res.end(body);
 }
 
+function sessionCode() {
+  return String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+}
+
 function createApp(options) {
   const opts = options || {};
-  const token = opts.token || crypto.randomBytes(9).toString('base64url');
+  const token = opts.token || sessionCode();
   const peers = { sender: null, viewer: null };
 
   function send(ws, message) {
