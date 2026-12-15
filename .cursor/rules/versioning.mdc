@@ -1,24 +1,24 @@
 ---
-description: Versionado semver automático al commitear cambios de producto
+description: Automatic semver bump when committing product changes
 alwaysApply: true
 ---
 
-# Versionado al commitear
+# Versioning on commit
 
-El hook `commit-msg` ejecuta `scripts/version-commit.js`. Si el mensaje lo pide, sube `package.json`, `package-lock.json` y `RELEASE.md` dentro del mismo commit. No edites el número a mano.
+The `commit-msg` hook runs `scripts/version-commit.js`. When the message calls for it, the hook bumps `package.json`, `package-lock.json`, and `RELEASE.md` in the same commit. Leave the number alone.
 
-Usa Conventional Commits. El asunto, sin el prefijo, queda como viñeta en `RELEASE.md`: una frase que se entienda sola.
+Use Conventional Commits. The subject, without the prefix, becomes a bullet in `RELEASE.md`: one sentence that stands on its own. Write that subject in English, because the changelog is in English.
 
-- `feat:` sube MENOR y anota en Añadido.
-- `fix:` sube PARCHE y anota en Corregido.
-- `perf:` sube PARCHE y anota en Cambiado.
-- `tipo!:` o un pie `BREAKING CHANGE:` sube MAYOR.
-- `docs:`, `chore:`, `test:`, `ci:`, `style:`, `build:` y `refactor:` no cambian la versión.
+- `feat:` bumps MINOR and records it under Added.
+- `fix:` bumps PATCH and records it under Fixed.
+- `perf:` bumps PATCH and records it under Changed.
+- `type!:` or a `BREAKING CHANGE:` footer bumps MAJOR.
+- `docs:`, `chore:`, `test:`, `ci:`, `style:`, `build:`, and `refactor:` leave the version unchanged.
 
 ```
-fix: Gatekeeper abre la app notarizada.
+fix: Gatekeeper opens the notarized app.
 
-perf: baja la latencia del video en la tele.
+perf: lowers video latency on the TV.
 ```
 
-Si `package.json` ya está por delante de HEAD y `RELEASE.md` ya tiene esa sección, no vuelvas a subir el número.
+If `package.json` is already ahead of HEAD and `RELEASE.md` already has that section, leave the number as it is.

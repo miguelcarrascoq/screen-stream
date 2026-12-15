@@ -5,11 +5,11 @@ const os = require('os');
 const path = require('path');
 const { parseCommit, bumpVersion, applyToTree } = require('../scripts/version-commit');
 
-const RELEASE = `# Historial
+const RELEASE = `# Changelog
 
 ## [1.0.1] - 2026-12-14
 
-### Corregido
+### Fixed
 
 - Algo.
 
@@ -30,8 +30,8 @@ test('feat sube menor y fix sube parche', () => {
   assert.equal(bumpVersion('1.0.1', 'minor'), '1.1.0');
   assert.equal(bumpVersion('1.0.1', 'patch'), '1.0.2');
   assert.equal(parseCommit('feat: comparte el audio').bump, 'minor');
-  assert.equal(parseCommit('fix: corrige el puerto').category, 'Corregido');
-  assert.equal(parseCommit('perf: baja la latencia').category, 'Cambiado');
+  assert.equal(parseCommit('fix: corrige el puerto').category, 'Fixed');
+  assert.equal(parseCommit('perf: baja la latencia').category, 'Changed');
   assert.equal(parseCommit('docs: aclara el README'), null);
   assert.equal(parseCommit('Merge branch \'main\''), null);
 });
@@ -47,7 +47,7 @@ test('applyToTree escribe la versión y no repite un salto ya hecho', () => {
   const bumped = applyToTree(root, 'fix: cierra el puerto al salir', { date: '2026-12-14', headVersion: '1.0.1' });
   assert.equal(bumped.version, '1.0.2');
   const release = fs.readFileSync(path.join(root, 'RELEASE.md'), 'utf8');
-  assert.match(release, /## \[1\.0\.2\] - 2026-12-14\n\n### Corregido\n\n- Cierra el puerto al salir\./);
+  assert.match(release, /## \[1\.0\.2\] - 2026-12-14\n\n### Fixed\n\n- Cierra el puerto al salir\./);
   assert.match(release, /\[1\.0\.2\]: https:\/\/github\.com\/miguelcarrascoq\/screen-stream\/releases\/tag\/v1\.0\.2/);
   assert.equal(JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version, '1.0.2');
   const lock = fs.readFileSync(path.join(root, 'package-lock.json'), 'utf8');

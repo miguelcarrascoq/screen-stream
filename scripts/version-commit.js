@@ -3,9 +3,9 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const RELEASE_TYPES = {
-  feat: { bump: 'minor', category: 'Añadido' },
-  fix: { bump: 'patch', category: 'Corregido' },
-  perf: { bump: 'patch', category: 'Cambiado' },
+  feat: { bump: 'minor', category: 'Added' },
+  fix: { bump: 'patch', category: 'Fixed' },
+  perf: { bump: 'patch', category: 'Changed' },
 };
 
 function parseCommit(raw) {
@@ -27,7 +27,7 @@ function parseCommit(raw) {
   if (breakingNote && sentence(breakingNote) !== bullets[0]) bullets.push(sentence(breakingNote));
   return {
     bump: breaking ? 'major' : known.bump,
-    category: known ? known.category : 'Cambiado',
+    category: known ? known.category : 'Changed',
     bullets,
   };
 }
@@ -42,7 +42,7 @@ function sentence(text) {
 function bumpVersion(version, level) {
   const parts = String(version).split('.');
   if (parts.length !== 3 || parts.some((part) => !/^\d+$/.test(part))) {
-    throw new Error('La versión tiene que ser MAYOR.MENOR.PARCHE: ' + version);
+    throw new Error('Version must be MAJOR.MINOR.PATCH: ' + version);
   }
   const numbers = parts.map(Number);
   if (level === 'major') return (numbers[0] + 1) + '.0.0';
@@ -84,7 +84,7 @@ function addReleaseLink(markdown, version) {
 function replaceRootVersion(text, from, to) {
   const needle = '"version": "' + from + '"';
   const at = text.indexOf(needle);
-  if (at === -1) throw new Error('No está la versión ' + from);
+  if (at === -1) throw new Error('Missing version ' + from);
   return text.slice(0, at) + '"version": "' + to + '"' + text.slice(at + needle.length);
 }
 
@@ -95,7 +95,7 @@ function replaceLockVersions(text, from, to) {
   for (let n = 0; n < 2; n++) {
     const at = next.indexOf(needle, fromIndex);
     const any = next.indexOf('"version":', fromIndex);
-    if (at === -1 || at !== any) throw new Error('package-lock.json no tiene las dos versiones raíz');
+    if (at === -1 || at !== any) throw new Error('package-lock.json is missing the two root versions');
     next = next.slice(0, at) + '"version": "' + to + '"' + next.slice(at + needle.length);
     fromIndex = at + ('"version": "' + to + '"').length;
   }
@@ -146,14 +146,14 @@ function stageVersionFiles(root) {
 function main() {
   const messageFile = process.argv[2];
   if (!messageFile) {
-    console.error('Uso: node scripts/version-commit.js <archivo-del-mensaje>');
+    console.error('Usage: node scripts/version-commit.js <message-file>');
     process.exit(1);
   }
   const root = path.join(__dirname, '..');
   const result = applyToTree(root, fs.readFileSync(messageFile, 'utf8'));
   if (!result.changed) return;
   stageVersionFiles(root);
-  console.log('Versión ' + result.version);
+  console.log('Version ' + result.version);
 }
 
 module.exports = {

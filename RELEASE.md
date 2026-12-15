@@ -1,57 +1,57 @@
-# Historial de versiones
+# Changelog
 
-Espejo usa [Semantic Versioning 2.0.0](https://semver.org/lang/es/): `MAYOR.MENOR.PARCHE`.
+Espejo uses [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html): `MAJOR.MINOR.PATCH`.
 
-- **MAYOR** cuando cambia algo que obliga a quien ya lo usa a adaptarse.
-- **MENOR** cuando hay una función nueva y lo anterior sigue igual.
-- **PARCHE** cuando se corrige un fallo o cambia un detalle que no agrega una función.
+- **MAJOR** when a change forces people who already use it to adapt.
+- **MINOR** when there is a new feature and what already worked stays the same.
+- **PATCH** when a bug is fixed or a detail changes without adding a feature.
 
-Este archivo sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). La versión publicada es la de `package.json`. Esa misma cadena queda en la app de Mac, en el instalador de Windows y en la ventana de control.
+This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The published version is the one in `package.json`. That same string is shown in the Mac app, the Windows installer, and the control window.
 
-Un commit `feat` sube la menor, y `fix` o `perf` suben el parche. El hook `commit-msg` escribe la entrada en este archivo. `docs`, `chore`, `test` y el resto no cambian el número.
+A `feat` commit bumps the minor version, and `fix` or `perf` bumps the patch. The `commit-msg` hook writes the entry in this file. `docs`, `chore`, `test`, and the rest do not change the number.
 
 ## [1.3.0] - 2026-12-15
 
-### Añadido
+### Added
 
-- Espejo funciona con cualquier navegador de tele que decodifique H.264 o VP8.
+- Espejo works with any TV browser that can decode H.264 or VP8.
 
 ## [1.2.0] - 2026-12-15
 
-### Añadido
+### Added
 
-- La ventana de control usa el ancho del escritorio y el icono tiene fondo transparente.
+- The control window uses the desktop width and the icon has a transparent background.
 
 ## [1.1.0] - 2026-12-14
 
-### Añadido
+### Added
 
-- El enlace de la tele termina en un código de seis dígitos.
+- The TV link ends in a six-digit code.
 
 ## [1.0.1] - 2026-12-14
 
-### Cambiado
+### Changed
 
-- Icono propio de Espejo en macOS y Windows, en lugar del icono de Electron.
-- La ventana de control muestra el número de versión.
+- Espejo's own icon on macOS and Windows, in place of the Electron icon.
+- The control window shows the version number.
 
-### Corregido
+### Fixed
 
-- Las compilaciones de Mac quedan firmadas con Developer ID y notarizadas. Gatekeeper abre la app descargada sin el aviso de software no verificado.
+- Mac builds are signed with a Developer ID and notarized. Gatekeeper opens the downloaded app without the unverified-software warning.
 
 ## [1.0.0] - 2026-12-14
 
-### Añadido
+### Added
 
-- Primera versión pública.
-- Envío del monitor completo o de una sola ventana por WebRTC al navegador de una tele.
-- App para Apple Silicon y para Intel, firmada con Developer ID, e instalador de Windows de 64 bits.
-- Ventana de control en inglés y en español. La tele sigue el idioma del navegador.
+- First public release.
+- Sends the full monitor or a single window over WebRTC to a TV browser.
+- App for Apple Silicon and for Intel, signed with a Developer ID, and a 64-bit Windows installer.
+- Control window in English and Spanish. The TV follows the browser language.
 
-### Conocido en esta versión
+### Known issues
 
-- Apple no notarizó las apps de Mac: faltaba un acuerdo vigente del equipo de desarrollo. Gatekeeper bloqueaba la primera apertura.
-- El instalador de Windows no está firmado. SmartScreen avisa la primera vez.
+- Apple did not notarize the Mac apps: the development team lacked a current agreement. Gatekeeper blocked the first open.
+- The Windows installer is not signed. SmartScreen warns the first time.
 
 [1.0.1]: https://github.com/miguelcarrascoq/screen-stream/releases/tag/v1.0.1
 [1.0.0]: https://github.com/miguelcarrascoq/screen-stream/releases/tag/v1.0.0
