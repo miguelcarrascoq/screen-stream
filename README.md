@@ -12,7 +12,7 @@ The current release is [v1.3.0](https://github.com/miguelcarrascoq/screen-stream
 - [Espejo 1.3.0 for Intel Macs](https://github.com/miguelcarrascoq/screen-stream/releases/download/v1.3.0/Espejo-1.3.0-x64-mac.zip)
 - [Espejo 1.3.0 for Windows (64-bit installer)](https://github.com/miguelcarrascoq/screen-stream/releases/download/v1.3.0/Espejo-Setup-1.3.0.exe)
 
-Unzip the Mac archive and open `Espejo.app`. The Mac builds are signed with a Developer ID Application certificate and notarized, so Gatekeeper opens them. Grant Screen Recording to **Espejo**, not to Electron.
+Unzip the Mac archive and open `Espejo.app`. The 1.3.0 Mac builds are signed with a Developer ID Application certificate. They are not notarized, so Gatekeeper may block the first open until you allow the app. Grant Screen Recording to **Espejo**, not to Electron.
 
 The Windows installer is not code-signed. SmartScreen warns the first time; continue with More info → Run anyway. An Apple certificate cannot sign a Windows executable.
 
