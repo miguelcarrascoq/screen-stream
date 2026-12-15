@@ -64,6 +64,28 @@
     var remoteReady = false;
     var bytesMark = null;
     var lastSdp = null;
+    var codecChoice = null;
+
+    function applyViewerReport(message) {
+      if (message.error) {
+        codecChoice = null;
+        emit('notice', '');
+        emit('tv-error', message.error);
+        return false;
+      }
+      var receiver = message.unknown ? null : (message.codecs || []);
+      var choice = window.MirrorSdp.chooseCodec(receiver, window.MirrorSdp.senderCodecs());
+      if (choice.error) {
+        codecChoice = null;
+        send({ type: 'incompatible', error: choice.error });
+        emit('notice', '');
+        emit('tv-error', choice.error);
+        return false;
+      }
+      codecChoice = choice;
+      emit('notice', choice.warning || '');
+      return true;
+    }
 
     function emit(state, extra) {
       if (options.onState) options.onState(state, extra || null);
@@ -146,7 +168,10 @@
       if (generation !== gen) return;
       var sdp = created.sdp;
       if (!options.allowAnyCodec) {
-        sdp = MirrorSdp.preferH264(created.sdp, {
+        var choice = codecChoice || { codec: 'h264' };
+        sdp = MirrorSdp.preferVideo(created.sdp, {
+          codec: choice.codec,
+          profiles: choice.profiles,
           maxBitrateKbps: Math.round(options.preset.maxBitrate / 1000),
         });
       }
@@ -159,6 +184,10 @@
 
     async function onMessage(message) {
       if (message.type === 'viewer-ready') {
+        if (!options.allowAnyCodec && !applyViewerReport(message)) {
+          closePc();
+          return;
+        }
         await offer();
       } else if (message.type === 'answer') {
         if (!pc) return;
@@ -282,6 +311,24 @@
     var live = false;
     var statusKey = 'statusIdle';
     var statusRaw = '';
+    var noticeCode = '';
+    var noticeEl = document.getElementById('notice');
+    var TV_ERROR = {
+      'no-webrtc': 'statusTvNoWebrtc',
+      'no-codec': 'statusTvNoCodec',
+      'no-profile': 'statusTvProfile',
+    };
+    var TV_NOTICE = {
+      'vp8-fallback': 'statusTvVp8',
+      'codecs-unknown': 'statusTvCodecsUnknown',
+    };
+
+    function setNotice(code) {
+      noticeCode = code && TV_NOTICE[code] ? code : '';
+      if (!noticeEl) return;
+      noticeEl.hidden = !noticeCode;
+      noticeEl.textContent = noticeCode ? t(TV_NOTICE[noticeCode]) : '';
+    }
     var t = currentTranslator();
 
     function isMac() {
@@ -506,9 +553,19 @@
         },
         onState: function (state, extra) {
           var sharingWindow = selectedId.indexOf('window:') === 0;
+          if (state === 'notice') {
+            setNotice(extra);
+            return;
+          }
+          if (state === 'tv-error') {
+            setNotice('');
+            setStatus(TV_ERROR[extra] || 'statusNegotiate');
+            return;
+          }
           if (state === 'waiting') setStatus(sharingWindow ? 'statusWaitingWindow' : 'statusWaitingScreen');
           else if (state === 'negotiating' || state === 'reconnecting') setStatus('statusConnecting');
           else if (state === 'live') {
+            if (noticeCode === 'codecs-unknown') setNotice('');
             setStatus(sharingWindow ? 'statusLiveWindow' : 'statusLiveScreen');
             startStats();
             if (!sharingWindow && hideInput.checked && api.hideWindow) {
@@ -543,6 +600,7 @@
       sender = null;
       setLive(false);
       stopStats();
+      setNotice('');
       setStatus(windowMode ? 'statusStoppedWindow' : 'statusStoppedScreen');
       if (api.setHiddenWhileLive) api.setHiddenWhileLive(false);
     }
@@ -554,6 +612,7 @@
       applyStatic();
       applyModeChrome();
       paintStatus();
+      setNotice(noticeCode);
       if (live) setLive(true);
       showAccess().catch(function () {});
       showUrls().catch(function () {});

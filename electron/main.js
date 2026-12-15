@@ -8,7 +8,7 @@ const { detectLocale, createTranslator } = require('../public/i18n');
 
 const PORT = 9477;
 
-// La QM43C no resuelve candidatos *.local. Sin esta flag el ICE de la LAN no conecta.
+// Muchas teles no resuelven candidatos *.local. Sin esta flag el ICE de la LAN no conecta.
 app.commandLine.appendSwitch('disable-features', 'WebRtcHideLocalIpsWithMdns');
 app.commandLine.appendSwitch(
   'force-fieldtrials',

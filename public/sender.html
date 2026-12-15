@@ -225,6 +225,7 @@
       padding: 8px;
     }
     #status { margin: 10px 0 0; font-weight: 650; }
+    #notice { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
     #stats { margin: 2px 0 0; color: var(--muted); min-height: 1.2em; font-size: 13px; }
     .empty { margin: 0; color: var(--muted); grid-column: 1 / -1; }
     .hint { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
@@ -313,13 +314,14 @@
           </label>
           <button id="start" type="button" data-i18n="startScreen">Share this screen</button>
           <p id="status" data-i18n="statusIdle">Choose what to share. Capture has not started.</p>
+          <p id="notice" hidden></p>
           <p id="stats"></p>
         </div>
       </div>
       <div class="col">
         <section>
           <h2 data-i18n="urlHeading">TV address</h2>
-          <p class="hint" data-i18n="urlHint">Open it in the QM43C browser. This computer and the TV must be on the same network. The same address is printed in the console.</p>
+          <p class="hint" data-i18n="urlHint">Open it in the TV browser. This computer and the TV must be on the same network. The same address is printed in the console.</p>
           <div id="urls"></div>
         </section>
         <section>
@@ -327,11 +329,11 @@
           <fieldset class="segment stack">
             <label class="segment-option">
               <input type="radio" name="preset" value="fluido" checked>
-              <span class="segment-body"><span data-i18n="fluido">Smooth</span> <small data-i18n="fluidoDetail">1280×720 at 30 fps. The low-latency setting for the QM43C.</small></span>
+              <span class="segment-body"><span data-i18n="fluido">Smooth</span> <small data-i18n="fluidoDetail">1280×720 at 30 fps. Less work for the TV decoder, and lower latency.</small></span>
             </label>
             <label class="segment-option">
               <input type="radio" name="preset" value="nitido">
-              <span class="segment-body"><span data-i18n="nitido">Sharp</span> <small data-i18n="nitidoDetail">1920×1080 at 30 fps. More detail, more work for the decoder.</small></span>
+              <span class="segment-body"><span data-i18n="nitido">Sharp</span> <small data-i18n="nitidoDetail">1920×1080 at 30 fps. More detail. Use Smooth if the picture stalls.</small></span>
             </label>
           </fieldset>
         </section>

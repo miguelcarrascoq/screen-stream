@@ -93,13 +93,33 @@ test('signaling relays the offer to the viewer and rejects a cross-site socket',
     const offerPromise = onceMessage(viewer, (message) => message.type === 'offer');
     sender.send(JSON.stringify({ type: 'join', role: 'sender' }));
     viewer.send(JSON.stringify({ type: 'join', role: 'viewer' }));
-    assert.equal((await readyPromise).type, 'viewer-ready');
+    const ready = await readyPromise;
+    assert.equal(ready.type, 'viewer-ready');
+    assert.equal(ready.unknown, true);
+    assert.deepEqual(ready.codecs, []);
 
     sender.send(JSON.stringify({ type: 'offer', sdp: 'v=0' }));
     assert.equal((await offerPromise).sdp, 'v=0');
 
+    const reported = onceMessage(sender, (message) => message.type === 'viewer-ready' && message.unknown === false);
+    const blockedViewer = new WebSocket(url);
+    await opened(blockedViewer);
+    blockedViewer.send(JSON.stringify({
+      type: 'join',
+      role: 'viewer',
+      codecs: [{ name: 'h264', profile: '42e01f' }, { name: 'vp8' }, { name: 'av1' }, { name: 'bogus' }],
+    }));
+    const report = await reported;
+    assert.deepEqual(report.codecs, [{ name: 'h264', profile: '42e01f' }, { name: 'vp8' }]);
+    assert.equal(report.error, '');
+
+    const incompatible = onceMessage(blockedViewer, (message) => message.type === 'incompatible');
+    sender.send(JSON.stringify({ type: 'incompatible', error: 'no-codec' }));
+    assert.equal((await incompatible).error, 'no-codec');
+
     sender.close();
     viewer.close();
+    blockedViewer.close();
 
     const blocked = new WebSocket(url, { headers: { 'Sec-Fetch-Site': 'cross-site' } });
     const error = await new Promise((resolve) => {

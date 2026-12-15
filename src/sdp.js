@@ -55,10 +55,26 @@
     return base ? base + ';' + extra : extra;
   }
 
+  function profilePrefix(fmtp) {
+    var match = /profile-level-id=([0-9a-fA-F]+)/.exec(fmtp || '');
+    if (!match) return '';
+    return match[1].toLowerCase().slice(0, 4);
+  }
+
+  function profileAllowed(fmtp, profiles) {
+    var prefix = profilePrefix(fmtp);
+    if (!prefix) return false;
+    for (var i = 0; i < profiles.length; i++) {
+      if (String(profiles[i]).toLowerCase().slice(0, 4) === prefix) return true;
+    }
+    return false;
+  }
+
   function mungeVideo(lines, options) {
     var rtpmap = {};
     var fmtp = {};
     var rtxFor = {};
+    var codecName = options.codec === 'vp8' ? 'vp8' : 'h264';
 
     for (var i = 0; i < lines.length; i++) {
       var line = lines[i];
@@ -76,24 +92,28 @@
       }
     }
 
-    var h264 = [];
+    var selected = [];
     for (var pt in rtpmap) {
-      if (rtpmap[pt] === 'h264') h264.push(parseInt(pt, 10));
+      if (rtpmap[pt] !== codecName) continue;
+      if (codecName === 'h264' && options.profiles && options.profiles.length && !profileAllowed(fmtp[pt], options.profiles)) continue;
+      selected.push(parseInt(pt, 10));
     }
-    if (!h264.length) {
-      throw new Error('La oferta no incluye H.264');
+    if (!selected.length) {
+      throw new Error(codecName === 'vp8' ? 'La oferta no incluye VP8' : 'La oferta no incluye H.264');
     }
 
-    h264.sort(function (a, b) {
-      var byProfile = profileRank(fmtp[a]) - profileRank(fmtp[b]);
-      if (byProfile) return byProfile;
-      return modeRank(fmtp[a]) - modeRank(fmtp[b]);
-    });
+    if (codecName === 'h264') {
+      selected.sort(function (a, b) {
+        var byProfile = profileRank(fmtp[a]) - profileRank(fmtp[b]);
+        if (byProfile) return byProfile;
+        return modeRank(fmtp[a]) - modeRank(fmtp[b]);
+      });
+    }
 
     var kept = {};
     var ordered = [];
-    for (var h = 0; h < h264.length; h++) {
-      var videoPt = h264[h];
+    for (var h = 0; h < selected.length; h++) {
+      var videoPt = selected[h];
       kept[videoPt] = true;
       ordered.push(videoPt);
       for (var rtxPt in rtxFor) {
@@ -127,7 +147,7 @@
         out.push('a=playout-delay:0 0');
         continue;
       }
-      if (linePt(current, 'fmtp') !== null && rtpmap[linePt(current, 'fmtp')] === 'h264') {
+      if (linePt(current, 'fmtp') !== null && rtpmap[linePt(current, 'fmtp')] === codecName) {
         var pt = linePt(current, 'fmtp');
         out.push('a=fmtp:' + pt + ' ' + withBitrate(fmtp[pt], minKbps, startKbps, maxKbps));
         continue;
@@ -135,9 +155,9 @@
       out.push(current);
     }
 
-    for (var k = 0; k < h264.length; k++) {
-      if (fmtp[h264[k]] == null) {
-        out.push('a=fmtp:' + h264[k] + ' ' + withBitrate('', minKbps, startKbps, maxKbps));
+    for (var k = 0; k < selected.length; k++) {
+      if (fmtp[selected[k]] == null) {
+        out.push('a=fmtp:' + selected[k] + ' ' + withBitrate('', minKbps, startKbps, maxKbps));
       }
     }
     // Chromium quita a=playout-delay al hacer setLocalDescription.
@@ -146,7 +166,7 @@
     return out;
   }
 
-  function preferH264(sdp, options) {
+  function preferVideo(sdp, options) {
     options = options || {};
     var sections = splitSections(sdp);
     var found = false;
@@ -160,5 +180,103 @@
     return sections.map(function (lines) { return lines.join('\r\n'); }).join('\r\n') + '\r\n';
   }
 
-  return { preferH264: preferH264 };
+  function preferH264(sdp, options) {
+    var next = {};
+    var source = options || {};
+    for (var key in source) next[key] = source[key];
+    next.codec = 'h264';
+    return preferVideo(sdp, next);
+  }
+
+  function codecNameOf(entry) {
+    return entry && (entry.name === 'h264' || entry.name === 'vp8') ? entry.name : '';
+  }
+
+  function namesOf(list) {
+    var names = [];
+    for (var i = 0; i < list.length; i++) {
+      var name = codecNameOf(list[i]);
+      if (name && names.indexOf(name) === -1) names.push(name);
+    }
+    return names;
+  }
+
+  function prefixesOf(list, name) {
+    var prefixes = [];
+    for (var i = 0; i < list.length; i++) {
+      if (codecNameOf(list[i]) !== name || !list[i].profile) continue;
+      var prefix = String(list[i].profile).toLowerCase().replace(/[^0-9a-f]/g, '').slice(0, 4);
+      if (prefix.length === 4 && prefixes.indexOf(prefix) === -1) prefixes.push(prefix);
+    }
+    return prefixes;
+  }
+
+  function chooseCodec(receiver, sender) {
+    var senderList = Array.isArray(sender) ? sender : [{ name: 'h264' }, { name: 'vp8' }];
+    var senderNames = namesOf(senderList);
+    if (!Array.isArray(receiver)) {
+      if (senderNames.indexOf('h264') !== -1) return { codec: 'h264', warning: 'codecs-unknown' };
+      if (senderNames.indexOf('vp8') !== -1) return { codec: 'vp8', warning: 'codecs-unknown' };
+      return { error: 'no-codec' };
+    }
+    var receiverNames = namesOf(receiver);
+    if (receiverNames.indexOf('h264') !== -1 && senderNames.indexOf('h264') !== -1) {
+      var recvProfiles = prefixesOf(receiver, 'h264');
+      var sendProfiles = prefixesOf(senderList, 'h264');
+      if (recvProfiles.length && sendProfiles.length) {
+        var shared = [];
+        for (var i = 0; i < recvProfiles.length; i++) {
+          if (sendProfiles.indexOf(recvProfiles[i]) !== -1) shared.push(recvProfiles[i]);
+        }
+        if (!shared.length) return { error: 'no-profile' };
+        return { codec: 'h264', profiles: shared };
+      }
+      if (recvProfiles.length) return { codec: 'h264', profiles: recvProfiles };
+      return { codec: 'h264' };
+    }
+    if (receiverNames.indexOf('vp8') !== -1 && senderNames.indexOf('vp8') !== -1) {
+      return { codec: 'vp8', warning: 'vp8-fallback' };
+    }
+    return { error: 'no-codec' };
+  }
+
+  function codecsFromCapabilities(caps) {
+    if (!caps || !Array.isArray(caps.codecs) || !caps.codecs.length) return null;
+    var found = [];
+    for (var i = 0; i < caps.codecs.length; i++) {
+      var codec = caps.codecs[i] || {};
+      var mime = String(codec.mimeType || '').toLowerCase();
+      var name = mime.indexOf('video/') === 0 ? mime.slice(6) : '';
+      if (name !== 'h264' && name !== 'vp8') continue;
+      var entry = { name: name };
+      if (name === 'h264') {
+        var match = /profile-level-id=([0-9a-fA-F]+)/.exec(codec.sdpFmtpLine || '');
+        if (match) entry.profile = match[1].toLowerCase();
+      }
+      found.push(entry);
+    }
+    return found;
+  }
+
+  function browserCodecs(rtp) {
+    if (!rtp || typeof rtp.getCapabilities !== 'function') return null;
+    try {
+      return codecsFromCapabilities(rtp.getCapabilities('video'));
+    } catch (error) {
+      return null;
+    }
+  }
+
+  return {
+    preferH264: preferH264,
+    preferVideo: preferVideo,
+    chooseCodec: chooseCodec,
+    codecsFromCapabilities: codecsFromCapabilities,
+    receiverCodecs: function () {
+      return browserCodecs(typeof RTCRtpReceiver !== 'undefined' ? RTCRtpReceiver : null);
+    },
+    senderCodecs: function () {
+      return browserCodecs(typeof RTCRtpSender !== 'undefined' ? RTCRtpSender : null);
+    },
+  };
 });

@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { preferH264 } = require('../src/sdp');
+const { preferH264, preferVideo, chooseCodec } = require('../src/sdp');
 
 const SAMPLE = [
   'v=0',
@@ -71,6 +71,46 @@ test('packetization-mode 1 is listed before mode 0', () => {
     'a=fmtp:98 packetization-mode=1;profile-level-id=42e01f',
   ].join('\r\n');
   assert.match(preferH264(sdp), /m=video 9 UDP\/TLS\/RTP\/SAVPF 98 96\r\n/);
+});
+
+test('preferH264 drops profiles the TV did not announce', () => {
+  const sdp = preferH264(SAMPLE, { profiles: ['42e0'], maxBitrateKbps: 4000 });
+  assert.match(sdp, /m=video 9 UDP\/TLS\/RTP\/SAVPF 102 103\r\n/);
+  assert.equal(sdp.includes('profile-level-id=640c1f'), false);
+});
+
+test('preferVideo keeps VP8 and drops H.264', () => {
+  const sdp = preferVideo(SAMPLE, { codec: 'vp8', maxBitrateKbps: 4000 });
+  const video = sdp.split('m=audio')[0];
+  assert.match(video, /m=video 9 UDP\/TLS\/RTP\/SAVPF 96 97\r\n/);
+  assert.equal(video.includes('H264'), false);
+  assert.match(video, /a=fmtp:96 x-google-min-bitrate=2000;x-google-start-bitrate=4000;x-google-max-bitrate=4000/);
+  assert.match(video, /a=playout-delay:0 0/);
+});
+
+test('chooseCodec prefers a shared H.264 profile, then VP8, and reports a dead end', () => {
+  const sender = [
+    { name: 'h264', profile: '42e01f' },
+    { name: 'h264', profile: '640c1f' },
+    { name: 'vp8' },
+  ];
+  assert.deepEqual(
+    chooseCodec([{ name: 'h264', profile: '42e01f' }, { name: 'vp8' }], sender),
+    { codec: 'h264', profiles: ['42e0'] },
+  );
+  assert.deepEqual(
+    chooseCodec([{ name: 'vp8' }], sender),
+    { codec: 'vp8', warning: 'vp8-fallback' },
+  );
+  assert.deepEqual(
+    chooseCodec([{ name: 'h264', profile: '640c1f' }], [{ name: 'h264', profile: '42e01f' }, { name: 'vp8' }]),
+    { error: 'no-profile' },
+  );
+  assert.deepEqual(chooseCodec([], sender), { error: 'no-codec' });
+  assert.deepEqual(chooseCodec(null, [{ name: 'h264', profile: '42e01f' }]), {
+    codec: 'h264',
+    warning: 'codecs-unknown',
+  });
 });
 
 test('preferH264 adds an fmtp line when H.264 has none', () => {

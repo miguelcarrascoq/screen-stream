@@ -58,6 +58,37 @@ function createApp(options) {
   const opts = options || {};
   const token = opts.token || sessionCode();
   const peers = { sender: null, viewer: null };
+  let viewerReport = { codecs: [], unknown: true, error: '' };
+
+  function sanitizeCodecs(value) {
+    if (!Array.isArray(value)) return [];
+    const out = [];
+    for (const item of value.slice(0, 16)) {
+      if (!item || typeof item !== 'object') continue;
+      const name = item.name === 'vp8' ? 'vp8' : item.name === 'h264' ? 'h264' : '';
+      if (!name) continue;
+      const entry = { name };
+      if (name === 'h264' && typeof item.profile === 'string' && /^[0-9a-f]{4,8}$/i.test(item.profile)) {
+        entry.profile = item.profile.toLowerCase();
+      }
+      out.push(entry);
+    }
+    return out;
+  }
+
+  function sanitizeError(value) {
+    if (value === 'no-webrtc' || value === 'no-codec' || value === 'no-profile') return value;
+    return '';
+  }
+
+  function viewerReady() {
+    return {
+      type: 'viewer-ready',
+      codecs: viewerReport.codecs,
+      unknown: viewerReport.unknown,
+      error: viewerReport.error,
+    };
+  }
 
   function send(ws, message) {
     if (ws && ws.readyState === 1) ws.send(JSON.stringify(message));
@@ -175,7 +206,7 @@ function createApp(options) {
           peers.sender = ws;
           role = 'sender';
           console.log('Sender connected');
-          if (peers.viewer && peers.viewer.readyState === 1) send(ws, { type: 'viewer-ready' });
+          if (peers.viewer && peers.viewer.readyState === 1) send(ws, viewerReady());
         } else if (message.role === 'viewer') {
           if (peers.viewer && peers.viewer !== ws) {
             send(peers.viewer, { type: 'replaced' });
@@ -183,15 +214,22 @@ function createApp(options) {
           }
           peers.viewer = ws;
           role = 'viewer';
+          const error = sanitizeError(message.error);
+          const hasCodecs = Array.isArray(message.codecs);
+          viewerReport = {
+            codecs: error ? [] : (hasCodecs ? sanitizeCodecs(message.codecs) : []),
+            unknown: error ? false : (!hasCodecs || message.unknown === true),
+            error,
+          };
           console.log('Viewer connected');
-          if (peers.sender && peers.sender.readyState === 1) send(peers.sender, { type: 'viewer-ready' });
+          if (peers.sender && peers.sender.readyState === 1) send(peers.sender, viewerReady());
         }
         return;
       }
 
       if (role !== 'sender' && role !== 'viewer') return;
       const target = role === 'sender' ? peers.viewer : peers.sender;
-      if (message.type === 'offer' || message.type === 'answer' || message.type === 'ice' || message.type === 'bye') {
+      if (message.type === 'offer' || message.type === 'answer' || message.type === 'ice' || message.type === 'bye' || message.type === 'incompatible') {
         send(target, message);
       }
     });
@@ -204,6 +242,7 @@ function createApp(options) {
       }
       if (role === 'viewer' && peers.viewer === ws) {
         peers.viewer = null;
+        viewerReport = { codecs: [], unknown: true, error: '' };
         console.log('Viewer disconnected');
         send(peers.sender, { type: 'viewer-left' });
       }

@@ -1,16 +1,16 @@
-# Espejo QM43C
+# Espejo
 
-Espejo sends a Mac or Windows screen over WebRTC and plays it full screen in the browser of a Samsung QM43C (Tizen 7.0). The page on the TV is only the player.
+Espejo sends a Mac or Windows screen over WebRTC and plays it full screen in a TV browser. The page on the TV is only the player. It prefers H.264 and uses VP8 when the TV cannot decode H.264.
 
 You can share the whole monitor or a single window. With a window, the rest of the desktop never reaches the TV, so you can keep working in other apps on top.
 
 ## Download
 
-The current release is [v1.1.0](https://github.com/miguelcarrascoq/screen-stream/releases/latest). The version history is in [RELEASE.md](RELEASE.md). Versions follow [Semantic Versioning](https://semver.org/).
+The current release is [v1.3.0](https://github.com/miguelcarrascoq/screen-stream/releases/latest). The version history is in [RELEASE.md](RELEASE.md). Versions follow [Semantic Versioning](https://semver.org/).
 
-- [Espejo 1.1.0 for Apple Silicon](https://github.com/miguelcarrascoq/screen-stream/releases/download/v1.1.0/Espejo-1.1.0-arm64-mac.zip)
-- [Espejo 1.1.0 for Intel Macs](https://github.com/miguelcarrascoq/screen-stream/releases/download/v1.1.0/Espejo-1.1.0-x64-mac.zip)
-- [Espejo 1.1.0 for Windows (64-bit installer)](https://github.com/miguelcarrascoq/screen-stream/releases/download/v1.1.0/Espejo-Setup-1.1.0.exe)
+- [Espejo 1.3.0 for Apple Silicon](https://github.com/miguelcarrascoq/screen-stream/releases/download/v1.3.0/Espejo-1.3.0-arm64-mac.zip)
+- [Espejo 1.3.0 for Intel Macs](https://github.com/miguelcarrascoq/screen-stream/releases/download/v1.3.0/Espejo-1.3.0-x64-mac.zip)
+- [Espejo 1.3.0 for Windows (64-bit installer)](https://github.com/miguelcarrascoq/screen-stream/releases/download/v1.3.0/Espejo-Setup-1.3.0.exe)
 
 Unzip the Mac archive and open `Espejo.app`. The Mac builds are signed with a Developer ID Application certificate and notarized, so Gatekeeper opens them. Grant Screen Recording to **Espejo**, not to Electron.
 
@@ -19,7 +19,8 @@ The Windows installer is not code-signed. SmartScreen warns the first time; cont
 ## Requirements
 
 - macOS, or Windows 10, with Node.js 22 or newer if you run from source
-- The computer and the QM43C on the same local network (Ethernet on the TV when you can)
+- The computer and the TV on the same local network (Ethernet on the TV when you can)
+- A TV browser with WebRTC that can decode H.264 or VP8. Recent Samsung Tizen screens with a Chromium browser are in that group
 - On macOS, Screen Recording permission. Windows does not ask for that permission
 
 ## Run from source
@@ -36,7 +37,7 @@ Open this URL on the TV:
   http://192.168.1.23:9477/v/482913/
 ```
 
-Open it in the QM43C browser. In the control window choose **Entire screen** or **One window** and start sharing. **Smooth** (1280×720 at 30 fps) is the low-latency preset. **Sharp** raises that to 1080p30.
+Open it in the TV browser. In the control window choose **Entire screen** or **One window** and start sharing. **Smooth** (1280×720 at 30 fps) is the low-latency preset. **Sharp** raises that to 1080p30. If the picture stalls, stay on Smooth.
 
 ## One window
 
@@ -83,14 +84,22 @@ Windows has no equivalent step.
 
 Audio is not sent. Mixing audio and video in the TV browser grows the buffer and the latency.
 
-## On the QM43C
+## On the TV
 
-The TV browser is Chromium 94 (firmware may update it). Open the built-in browser, enter the URL from the console, and leave that page on screen. The video fills the viewport. Any key or tap requests full screen, in case the browser was not already there.
+Open the built-in browser, enter the URL from the console, and leave that page on screen. The video fills the viewport. Any key or tap requests full screen, in case the browser was not already there.
+
+The page checks the browser before the picture starts:
+
+- No WebRTC: the TV says it needs a browser with `RTCPeerConnection`. After you press share, the control window says the same.
+- No H.264 and no VP8: both sides say the picture cannot start.
+- H.264, but not a profile this computer can send: both sides say so, and nothing is sent.
+- VP8 only: sharing continues. The control window keeps a note that latency can be higher. The TV shows that note until the first frame.
+- The browser does not list its decoders: Espejo tries H.264 and says so.
 
 The last part of the URL is a six-digit code, not a long secret. Without that code the page does not exist, so another computer on the network cannot see the picture just by knowing the port.
 
 ## What this optimizes for
 
-- Video only, H.264, no mDNS candidates (the TV does not resolve `*.local`)
+- Video only. H.264 when the TV can decode it, VP8 otherwise. No mDNS candidates, because many TVs do not resolve `*.local`
 - No STUN or TURN servers: the connection is direct on the LAN
-- A 30 fps cap and scale-down, so the QM43C decoder does not pile up frames
+- A 30 fps cap and scale-down, so a modest decoder does not pile up frames

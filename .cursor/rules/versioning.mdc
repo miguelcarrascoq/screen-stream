@@ -18,7 +18,7 @@ Usa Conventional Commits. El asunto, sin el prefijo, queda como viñeta en `RELE
 ```
 fix: Gatekeeper abre la app notarizada.
 
-perf: baja la latencia del video en la QM43C.
+perf: baja la latencia del video en la tele.
 ```
 
 Si `package.json` ya está por delante de HEAD y `RELEASE.md` ya tiene esa sección, no vuelvas a subir el número.

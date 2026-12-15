@@ -10,6 +10,12 @@ Este archivo sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). 
 
 Un commit `feat` sube la menor, y `fix` o `perf` suben el parche. El hook `commit-msg` escribe la entrada en este archivo. `docs`, `chore`, `test` y el resto no cambian el número.
 
+## [1.3.0] - 2026-12-15
+
+### Añadido
+
+- Espejo funciona con cualquier navegador de tele que decodifique H.264 o VP8.
+
 ## [1.2.0] - 2026-12-15
 
 ### Añadido
@@ -38,7 +44,7 @@ Un commit `feat` sube la menor, y `fix` o `perf` suben el parche. El hook `commi
 ### Añadido
 
 - Primera versión pública.
-- Envío del monitor completo o de una sola ventana por WebRTC al navegador de una Samsung QM43C.
+- Envío del monitor completo o de una sola ventana por WebRTC al navegador de una tele.
 - App para Apple Silicon y para Intel, firmada con Developer ID, e instalador de Windows de 64 bits.
 - Ventana de control en inglés y en español. La tele sigue el idioma del navegador.
 
@@ -51,3 +57,4 @@ Un commit `feat` sube la menor, y `fix` o `perf` suben el parche. El hook `commi
 [1.0.0]: https://github.com/miguelcarrascoq/screen-stream/releases/tag/v1.0.0
 [1.1.0]: https://github.com/miguelcarrascoq/screen-stream/releases/tag/v1.1.0
 [1.2.0]: https://github.com/miguelcarrascoq/screen-stream/releases/tag/v1.2.0
+[1.3.0]: https://github.com/miguelcarrascoq/screen-stream/releases/tag/v1.3.0
