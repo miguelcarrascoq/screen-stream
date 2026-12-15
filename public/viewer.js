@@ -1,6 +1,13 @@
 (function () {
   var video = document.getElementById('v');
   var statusEl = document.getElementById('status');
+  var i18n = window.MirrorI18n;
+  var locale = i18n
+    ? i18n.resolveLocale(navigator.language || navigator.userLanguage || '', null)
+    : 'en';
+  var t = i18n ? i18n.createTranslator(locale) : function (key) { return key; };
+  document.documentElement.lang = locale;
+  document.title = t('viewerTitle');
   var pc = null;
   var ws = null;
   var retry = null;
@@ -92,7 +99,7 @@
     }).then(function () {
       send({ type: 'answer', sdp: pc.localDescription.sdp });
     }).catch(function () {
-      setStatus('No se pudo negociar el video H.264');
+      setStatus(t('viewerNegotiate'));
     });
   }
 
@@ -103,7 +110,7 @@
     ws = new WebSocket(socketUrl());
     ws.onopen = function () {
       send({ type: 'join', role: 'viewer' });
-      setStatus('Esperando la pantalla del Mac');
+      setStatus(t('viewerWaiting'));
     };
     ws.onmessage = function (event) {
       var message;
@@ -118,24 +125,24 @@
         else addCandidate(message.candidate);
       } else if (message.type === 'bye') {
         closePc();
-        setStatus('Esperando la pantalla del Mac');
+        setStatus(t('viewerWaiting'));
       } else if (message.type === 'replaced') {
         replaced = true;
         closePc();
-        setStatus('Otra pantalla tomó esta conexión');
+        setStatus(t('viewerReplaced'));
         ws.close();
       }
     };
     ws.onclose = function () {
       closePc();
       if (replaced) return;
-      setStatus('Reconectando…');
+      setStatus(t('viewerReconnect'));
       retry = setTimeout(connect, 2000);
     };
   }
 
   if (typeof RTCPeerConnection !== 'function' || typeof WebSocket !== 'function') {
-    setStatus('Este navegador no expone WebRTC. La QM43C necesita RTCPeerConnection en su motor Chromium.');
+    setStatus(t('viewerNoWebrtc'));
     return;
   }
 

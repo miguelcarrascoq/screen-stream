@@ -36,8 +36,12 @@ test('the viewer requires the session token and the player page is served', asyn
   await withServer(async (port) => {
     const root = await read('http://127.0.0.1:' + port + '/');
     assert.equal(root.status, 200);
-    assert.match(root.body, /Esperando la pantalla del Mac/);
+    assert.match(root.body, /Waiting for the screen/);
+    assert.match(root.body, /i18n\.js/);
     assert.match(root.body, /<video/);
+    const dictionary = await read('http://127.0.0.1:' + port + '/i18n.js');
+    assert.equal(dictionary.status, 200);
+    assert.match(dictionary.body, /Waiting for the screen/);
 
     const wrong = await read('http://127.0.0.1:' + port + '/v/other/');
     assert.equal(wrong.status, 404);
@@ -48,8 +52,11 @@ test('the viewer requires the session token and the player page is served', asyn
 
     const page = await read('http://127.0.0.1:' + port + '/v/test-token/');
     assert.equal(page.status, 200);
-    assert.match(page.body, /Esperando la pantalla del Mac/);
+    assert.match(page.body, /Waiting for the screen/);
     assert.match(page.body, /<video/);
+    const viewerDictionary = await read('http://127.0.0.1:' + port + '/v/test-token/i18n.js');
+    assert.equal(viewerDictionary.status, 200);
+    assert.match(viewerDictionary.body, /Waiting for the screen/);
   });
 });
 

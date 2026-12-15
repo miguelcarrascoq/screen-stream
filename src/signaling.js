@@ -13,6 +13,7 @@ const FILES = {
   '/sdp.js': { file: SDP_FILE, type: 'text/javascript; charset=utf-8' },
   '/control': { file: path.join(PUBLIC_DIR, 'sender.html'), type: 'text/html; charset=utf-8' },
   '/sender.js': { file: path.join(PUBLIC_DIR, 'sender.js'), type: 'text/javascript; charset=utf-8' },
+  '/i18n.js': { file: path.join(PUBLIC_DIR, 'i18n.js'), type: 'text/javascript; charset=utf-8' },
 };
 
 function blockedCrossSite(req) {
@@ -77,8 +78,14 @@ function createApp(options) {
       return;
     }
 
-    if (url.pathname === '/' || url.pathname === '/index.html' || url.pathname === '/viewer.js' || url.pathname === '/sdp.js') {
-      const asset = url.pathname === '/viewer.js' ? FILES['/viewer.js'] : url.pathname === '/sdp.js' ? FILES['/sdp.js'] : FILES['/'];
+    if (url.pathname === '/' || url.pathname === '/index.html' || url.pathname === '/viewer.js' || url.pathname === '/sdp.js' || url.pathname === '/i18n.js') {
+      const asset = url.pathname === '/viewer.js'
+        ? FILES['/viewer.js']
+        : url.pathname === '/sdp.js'
+          ? FILES['/sdp.js']
+          : url.pathname === '/i18n.js'
+            ? FILES['/i18n.js']
+            : FILES['/'];
       if (method === 'HEAD') {
         res.writeHead(200, { 'Content-Type': asset.type, 'Cache-Control': 'no-store' });
         res.end();
@@ -163,7 +170,7 @@ function createApp(options) {
           }
           peers.sender = ws;
           role = 'sender';
-          console.log('Mac conectado a la señalización');
+          console.log('Sender connected');
           if (peers.viewer && peers.viewer.readyState === 1) send(ws, { type: 'viewer-ready' });
         } else if (message.role === 'viewer') {
           if (peers.viewer && peers.viewer !== ws) {
@@ -172,7 +179,7 @@ function createApp(options) {
           }
           peers.viewer = ws;
           role = 'viewer';
-          console.log('Tele conectada');
+          console.log('Viewer connected');
           if (peers.sender && peers.sender.readyState === 1) send(peers.sender, { type: 'viewer-ready' });
         }
         return;
@@ -188,12 +195,12 @@ function createApp(options) {
     ws.on('close', () => {
       if (role === 'sender' && peers.sender === ws) {
         peers.sender = null;
-        console.log('Mac desconectado');
+        console.log('Sender disconnected');
         send(peers.viewer, { type: 'bye' });
       }
       if (role === 'viewer' && peers.viewer === ws) {
         peers.viewer = null;
-        console.log('Tele desconectada');
+        console.log('Viewer disconnected');
         send(peers.sender, { type: 'viewer-left' });
       }
     });

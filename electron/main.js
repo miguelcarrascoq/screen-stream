@@ -2,6 +2,8 @@ const { app, BrowserWindow, desktopCapturer, session, ipcMain, systemPreferences
 const path = require('path');
 const { createApp, listen } = require('../src/signaling');
 const { viewerUrls } = require('../src/lan');
+const { presentableSources, pickSource, sourceKind } = require('../src/sources');
+const { detectLocale, createTranslator } = require('../public/i18n');
 
 const PORT = 9477;
 
@@ -28,35 +30,55 @@ function screenAccess() {
   }
 }
 
-function printUrls(urls) {
-  console.log('');
-  console.log('Abre esta URL en la tele:');
-  if (!urls.length) {
-    console.log('  (no hay una IPv4 de la red local; conecta el Mac a la misma red que la tele)');
+function appLocale() {
+  try {
+    return app.getLocale();
+  } catch (error) {
+    return 'en';
   }
+}
+
+function printUrls(urls) {
+  const t = createTranslator(detectLocale(appLocale()));
+  console.log('');
+  console.log(t('consoleOpen'));
+  if (!urls.length) console.log('  ' + t('consoleNoLan'));
   for (const url of urls) console.log('  ' + url);
   console.log('');
 }
 
-async function listScreens() {
+function ownWindowIds() {
+  if (!mainWindow || mainWindow.isDestroyed()) return [];
+  try {
+    const ownId = mainWindow.getMediaSourceId();
+    return ownId ? [ownId] : [];
+  } catch (error) {
+    return [];
+  }
+}
+
+async function listCaptureSources(kind) {
+  const wanted = kind === 'window' ? 'window' : 'screen';
   const sources = await desktopCapturer.getSources({
-    types: ['screen'],
+    types: [wanted],
     thumbnailSize: { width: 320, height: 180 },
-    fetchWindowIcons: false,
+    fetchWindowIcons: wanted === 'window',
   });
-  return sources.map((source) => ({
+  return presentableSources(sources, { kind: wanted, ownIds: ownWindowIds() }).map((source) => ({
     id: source.id,
     name: source.name,
+    kind: sourceKind(source.id),
     thumbnail: source.thumbnail && !source.thumbnail.isEmpty() ? source.thumbnail.toDataURL() : '',
+    appIcon: source.appIcon && !source.appIcon.isEmpty() ? source.appIcon.toDataURL() : '',
   }));
 }
 
 function createWindow(controlUrl) {
   const win = new BrowserWindow({
     width: 460,
-    height: 760,
+    height: 860,
     minWidth: 380,
-    minHeight: 640,
+    minHeight: 720,
     title: 'Espejo QM43C',
     backgroundColor: '#121417',
     autoHideMenuBar: true,
@@ -78,13 +100,22 @@ app.whenReady().then(async () => {
 
   session.defaultSession.setDisplayMediaRequestHandler(async (request, callback) => {
     try {
-      const sources = await desktopCapturer.getSources({ types: ['screen'] });
-      const source = sources.find((item) => item.id === selectedSourceId) || sources[0];
+      const kind = sourceKind(selectedSourceId);
+      if (kind !== 'screen' && kind !== 'window') {
+        callback(null);
+        return;
+      }
+      const sources = await desktopCapturer.getSources({
+        types: [kind],
+        thumbnailSize: { width: 1, height: 1 },
+        fetchWindowIcons: false,
+      });
+      const source = pickSource(sources, selectedSourceId);
       if (!source) {
         callback(null);
         return;
       }
-      // Solo el monitor completo. Sin audio: la sincronía A/V infla el buffer en la tele.
+      // Sin audio: la sincronía A/V infla el buffer en la tele.
       callback({ video: source });
     } catch (error) {
       callback(null);
@@ -105,7 +136,8 @@ app.whenReady().then(async () => {
   sessionInfo = { port, token: mirror.token, urls };
   printUrls(urls);
 
-  ipcMain.handle('list-screens', () => listScreens());
+  ipcMain.handle('list-sources', (_event, kind) => listCaptureSources(kind));
+  ipcMain.handle('app-locale', () => appLocale());
   ipcMain.handle('set-source', (_event, id) => {
     selectedSourceId = typeof id === 'string' ? id : null;
     return true;

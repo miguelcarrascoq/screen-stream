@@ -4,6 +4,26 @@
     nitido: { id: 'nitido', width: 1920, height: 1080, fps: 30, maxBitrate: 8000000 },
   };
 
+  var LOCALE_KEY = 'espejo.locale';
+
+  function savedLocale() {
+    try {
+      return window.localStorage.getItem(LOCALE_KEY);
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function currentTranslator() {
+    if (!window.MirrorI18n) return function (key) { return key; };
+    var tag = window.navigator && window.navigator.language ? window.navigator.language : 'en';
+    return window.MirrorI18n.createTranslator(window.MirrorI18n.resolveLocale(tag, savedLocale()));
+  }
+
+  function tr(key) {
+    return currentTranslator()(key);
+  }
+
   function hasCandidate(candidate) {
     return Boolean(candidate && candidate.candidate);
   }
@@ -98,7 +118,7 @@
       });
       pc = peer;
       var track = stream.getVideoTracks()[0];
-      if (!track) throw new Error('La captura no tiene video');
+      if (!track) throw new Error(tr('noVideo'));
       try {
         track.contentHint = 'motion';
       } catch (error) {
@@ -178,12 +198,12 @@
             return;
           }
           onMessage(message).catch(function (error) {
-            emit('error', error && error.message ? error.message : 'No se pudo negociar el video');
+            emit('error', error && error.message ? error.message : tr('statusNegotiate'));
           });
         };
         await new Promise(function (resolve, reject) {
           ws.addEventListener('open', function () { resolve(); });
-          ws.addEventListener('error', function () { reject(new Error('No se pudo abrir la señalización')); });
+          ws.addEventListener('error', function () { reject(new Error(tr('statusSignaling'))); });
         });
         if (stopped) return;
         ws.onclose = function () {
@@ -250,11 +270,35 @@
     var urlsEl = document.getElementById('urls');
     var accessEl = document.getElementById('access');
     var presetInputs = document.querySelectorAll('input[name="preset"]');
+    var modeInputs = document.querySelectorAll('input[name="mode"]');
     var hideInput = document.getElementById('hide-window');
+    var hideRow = document.getElementById('hide-row');
+    var windowHint = document.getElementById('window-hint');
+    var languageSelect = document.getElementById('language');
+    var refreshButton = document.getElementById('refresh');
     var selectedId = null;
     var sender = null;
     var statsTimer = null;
     var live = false;
+    var statusKey = 'statusIdle';
+    var statusRaw = '';
+    var t = currentTranslator();
+
+    function isMac() {
+      return api && api.platform === 'darwin';
+    }
+
+    function shortcutLabel() {
+      return isMac() ? 'Command+Shift+M' : 'Ctrl+Shift+M';
+    }
+
+    function mode() {
+      var chosen = 'screen';
+      for (var i = 0; i < modeInputs.length; i++) {
+        if (modeInputs[i].checked) chosen = modeInputs[i].value;
+      }
+      return chosen === 'window' ? 'window' : 'screen';
+    }
 
     function preset() {
       var chosen = 'fluido';
@@ -264,15 +308,35 @@
       return PRESETS[chosen] || PRESETS.fluido;
     }
 
-    function setStatus(text) {
-      statusEl.textContent = text;
+    function applyStatic() {
+      var nodes = document.querySelectorAll('[data-i18n]');
+      for (var i = 0; i < nodes.length; i++) {
+        var key = nodes[i].getAttribute('data-i18n');
+        nodes[i].textContent = key === 'hideControl' ? t(key, { shortcut: shortcutLabel() }) : t(key);
+      }
+      document.title = t('title');
+    }
+
+    function setStatus(key, raw) {
+      statusKey = key || '';
+      statusRaw = raw || '';
+      statusEl.textContent = statusRaw || (statusKey ? t(statusKey) : '');
+    }
+
+    function paintStatus() {
+      setStatus(statusKey, statusRaw);
     }
 
     function setLive(next) {
       live = next;
-      startButton.textContent = next ? 'Detener' : 'Transmitir este monitor';
+      var windowMode = mode() === 'window';
+      startButton.textContent = next ? t('stop') : t(windowMode ? 'startWindow' : 'startScreen');
       startButton.className = next ? 'stop' : '';
       for (var i = 0; i < presetInputs.length; i++) presetInputs[i].disabled = next;
+      for (var m = 0; m < modeInputs.length; m++) modeInputs[m].disabled = next;
+      if (refreshButton) refreshButton.disabled = next;
+      var buttons = screenList.querySelectorAll('button');
+      for (var b = 0; b < buttons.length; b++) buttons[b].disabled = next;
     }
 
     function stopStats() {
@@ -297,13 +361,25 @@
       }, 1000);
     }
 
+    function applyModeChrome() {
+      var windowMode = mode() === 'window';
+      if (windowHint) windowHint.hidden = !windowMode;
+      if (hideRow) hideRow.hidden = windowMode;
+      if (!live) startButton.textContent = t(windowMode ? 'startWindow' : 'startScreen');
+    }
+
     async function refreshScreens() {
-      var screens = await api.listScreens();
+      var windowMode = mode() === 'window';
+      var screens = await api.listSources(windowMode ? 'window' : 'screen');
       screenList.textContent = '';
+      applyModeChrome();
       if (!screens.length) {
+        selectedId = null;
         var empty = document.createElement('p');
         empty.className = 'empty';
-        empty.textContent = 'No aparece ningún monitor. Revisa el permiso de Grabación de pantalla y vuelve a intentar.';
+        empty.textContent = windowMode
+          ? t('emptyWindows')
+          : t(isMac() ? 'emptyScreensMac' : 'emptyScreensOther');
         screenList.appendChild(empty);
         return;
       }
@@ -314,7 +390,9 @@
         var button = document.createElement('button');
         button.type = 'button';
         button.className = 'screen' + (screen.id === selectedId ? ' selected' : '');
+        button.disabled = live;
         button.addEventListener('click', function () {
+          if (live) return;
           selectedId = screen.id;
           var buttons = screenList.querySelectorAll('.screen');
           for (var i = 0; i < buttons.length; i++) buttons[i].classList.toggle('selected', buttons[i] === button);
@@ -325,21 +403,31 @@
           img.src = screen.thumbnail;
           button.appendChild(img);
         }
+        var meta = document.createElement('span');
+        meta.className = 'meta';
+        if (screen.appIcon) {
+          var icon = document.createElement('img');
+          icon.className = 'app-icon';
+          icon.alt = '';
+          icon.src = screen.appIcon;
+          meta.appendChild(icon);
+        }
         var label = document.createElement('span');
-        label.textContent = screen.name || ('Monitor ' + (index + 1));
-        button.appendChild(label);
+        label.textContent = screen.name || t('monitorName', { n: index + 1 });
+        meta.appendChild(label);
+        button.appendChild(meta);
         screenList.appendChild(button);
       });
     }
 
     async function showAccess() {
       var access = await api.screenAccess();
-      if (access === 'granted' || access === 'unknown') {
+      if (access === 'granted' || access === 'unknown' || !isMac()) {
         accessEl.hidden = true;
         return;
       }
       accessEl.hidden = false;
-      accessEl.textContent = 'macOS todavía no autoriza la captura. Abre Ajustes del Sistema → Privacidad y seguridad → Grabación de pantalla, y activa Electron o la terminal desde la que lo iniciaste. Después cierra y vuelve a abrir la app.';
+      accessEl.textContent = t('accessMac');
     }
 
     function copyText(text) {
@@ -361,7 +449,7 @@
       if (!urls.length) {
         var none = document.createElement('p');
         none.className = 'empty';
-        none.textContent = 'No hay una IP de la red local. Conecta el Mac a la misma red que la tele.';
+        none.textContent = t('emptyUrls');
         urlsEl.appendChild(none);
         return;
       }
@@ -373,51 +461,64 @@
         var button = document.createElement('button');
         button.type = 'button';
         button.className = 'ghost';
-        button.textContent = 'Copiar';
-        button.addEventListener('click', function () { copyText(url); button.textContent = 'Copiada'; });
+        button.textContent = t('copy');
+        button.addEventListener('click', function () { copyText(url); button.textContent = t('copied'); });
         row.appendChild(code);
         row.appendChild(button);
         urlsEl.appendChild(row);
       });
     }
 
+    function captureConstraints(chosen, surface, withHints) {
+      var video = {
+        width: { ideal: chosen.width },
+        height: { ideal: chosen.height },
+        frameRate: { ideal: chosen.fps, max: chosen.fps },
+      };
+      if (withHints) {
+        video.displaySurface = surface;
+        video.cursor = 'always';
+      }
+      return { video: video, audio: false };
+    }
+
     async function start() {
+      var windowMode = mode() === 'window';
       if (!selectedId) {
-        setStatus('Elige un monitor.');
+        setStatus(windowMode ? 'statusChooseWindow' : 'statusChooseScreen');
         return;
       }
       startButton.disabled = true;
-      setStatus('Preparando la captura del monitor…');
+      setStatus(windowMode ? 'statusPreparingWindow' : 'statusPreparingScreen');
       sender = createSender({
         wsUrl: wsUrlFromLocation(),
         preset: preset(),
         getStream: async function () {
           await api.setSource(selectedId);
           var chosen = preset();
-          return navigator.mediaDevices.getDisplayMedia({
-            video: {
-              displaySurface: 'monitor',
-              width: { ideal: chosen.width },
-              height: { ideal: chosen.height },
-              frameRate: { ideal: chosen.fps, max: chosen.fps },
-            },
-            audio: false,
-          });
+          var surface = selectedId.indexOf('window:') === 0 ? 'window' : 'monitor';
+          try {
+            return await navigator.mediaDevices.getDisplayMedia(captureConstraints(chosen, surface, true));
+          } catch (error) {
+            if (!error || error.name !== 'OverconstrainedError') throw error;
+            return navigator.mediaDevices.getDisplayMedia(captureConstraints(chosen, surface, false));
+          }
         },
         onState: function (state, extra) {
-          if (state === 'waiting') setStatus('Monitor capturado. Esperando a que la tele abra la URL.');
-          else if (state === 'negotiating' || state === 'reconnecting') setStatus('Conectando con la tele…');
+          var sharingWindow = selectedId.indexOf('window:') === 0;
+          if (state === 'waiting') setStatus(sharingWindow ? 'statusWaitingWindow' : 'statusWaitingScreen');
+          else if (state === 'negotiating' || state === 'reconnecting') setStatus('statusConnecting');
           else if (state === 'live') {
-            setStatus('Transmitiendo el monitor completo.');
+            setStatus(sharingWindow ? 'statusLiveWindow' : 'statusLiveScreen');
             startStats();
-            if (hideInput.checked && api.hideWindow) {
+            if (!sharingWindow && hideInput.checked && api.hideWindow) {
               Promise.resolve(api.setHiddenWhileLive(true)).then(function () {
                 return api.hideWindow();
               }).catch(function () {});
             }
-          } else if (state === 'replaced') setStatus('Otra app tomó el lugar de emisor.');
-          else if (state === 'error') setStatus(extra || 'No se pudo negociar el video.');
-          else if (state === 'disconnected') setStatus('Se cortó la señalización.');
+          } else if (state === 'replaced') setStatus('statusReplaced');
+          else if (state === 'error') setStatus('', extra || t('statusNegotiate'));
+          else if (state === 'disconnected') setStatus('statusSignalingDown');
         },
       });
       try {
@@ -428,38 +529,70 @@
         sender = null;
         setLive(false);
         var denied = error && error.name === 'NotAllowedError';
-        setStatus(denied
-          ? 'macOS bloqueó la captura. Autoriza Grabación de pantalla y vuelve a pulsar transmitir.'
-          : (error && error.message ? error.message : 'No se pudo capturar el monitor.'));
+        setStatus('', denied
+          ? t(isMac() ? 'statusDeniedMac' : 'statusDeniedOther')
+          : (error && error.message ? error.message : t('statusCaptureFail')));
       } finally {
         startButton.disabled = false;
       }
     }
 
     function stop() {
+      var windowMode = mode() === 'window';
       if (sender) sender.stop();
       sender = null;
       setLive(false);
       stopStats();
-      setStatus('Detenido. El monitor ya no se transmite.');
+      setStatus(windowMode ? 'statusStoppedWindow' : 'statusStoppedScreen');
       if (api.setHiddenWhileLive) api.setHiddenWhileLive(false);
+    }
+
+    function useLocale(locale) {
+      t = window.MirrorI18n.createTranslator(locale);
+      document.documentElement.lang = locale;
+      if (languageSelect) languageSelect.value = locale;
+      applyStatic();
+      applyModeChrome();
+      paintStatus();
+      if (live) setLive(true);
+      showAccess().catch(function () {});
+      showUrls().catch(function () {});
+      refreshScreens().catch(function (error) { setStatus('', error.message); });
     }
 
     startButton.addEventListener('click', function () {
       if (live) stop();
       else start();
     });
-    document.getElementById('refresh').addEventListener('click', function () {
-      refreshScreens().catch(function (error) { setStatus(error.message); });
+    refreshButton.addEventListener('click', function () {
+      refreshScreens().catch(function (error) { setStatus('', error.message); });
     });
+    for (var m = 0; m < modeInputs.length; m++) {
+      modeInputs[m].addEventListener('change', function () {
+        if (live) return;
+        selectedId = null;
+        applyModeChrome();
+        refreshScreens().catch(function (error) { setStatus('', error.message); });
+      });
+    }
     hideInput.addEventListener('change', function () {
+      if (mode() === 'window') return;
       if (api.setHiddenWhileLive) api.setHiddenWhileLive(hideInput.checked && live);
       if (hideInput.checked && live && api.hideWindow) api.hideWindow();
     });
+    if (languageSelect) {
+      languageSelect.addEventListener('change', function () {
+        var locale = languageSelect.value === 'es' ? 'es' : 'en';
+        try { window.localStorage.setItem(LOCALE_KEY, locale); } catch (error) { /* la elección vive solo en esta sesión */ }
+        useLocale(locale);
+      });
+    }
 
-    showAccess().catch(function () {});
-    showUrls().catch(function () {});
-    refreshScreens().catch(function (error) { setStatus(error.message); });
+    api.locale().then(function (detected) {
+      useLocale(window.MirrorI18n.resolveLocale(detected, savedLocale()));
+    }).catch(function () {
+      useLocale(window.MirrorI18n.resolveLocale(navigator.language, savedLocale()));
+    });
   }
 
   window.MirrorSender = { createSender: createSender, PRESETS: PRESETS };
@@ -472,6 +605,9 @@
     }
   } else if (document.getElementById('start') && !window.espejo) {
     var statusEl = document.getElementById('status');
-    if (statusEl) statusEl.textContent = 'Esta página es el control del Mac. En la tele abre la dirección que imprime la consola, sin /control.';
+    if (statusEl && window.MirrorI18n) {
+      var locale = window.MirrorI18n.resolveLocale(navigator.language, savedLocale());
+      statusEl.textContent = window.MirrorI18n.createTranslator(locale)('controlOnly');
+    }
   }
 })();

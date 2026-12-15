@@ -3,7 +3,7 @@
   "productName": "Espejo QM43C",
   "version": "1.0.0",
   "private": true,
-  "description": "Transmite la pantalla completa del Mac por WebRTC a una Samsung QM43C.",
+  "description": "Transmite un monitor o una ventana de macOS o Windows por WebRTC a una Samsung QM43C.",
   "main": "electron/main.js",
   "scripts": {
     "start": "electron .",

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Espejo QM43C</title>
+  <title>Espejo</title>
   <style>
     :root {
       color-scheme: dark;
@@ -61,7 +61,12 @@
       padding: 12px 14px;
       margin-bottom: 12px;
     }
-    .screens { display: grid; gap: 8px; }
+    .screens {
+      display: grid;
+      gap: 8px;
+      max-height: 240px;
+      overflow: auto;
+    }
     .screen {
       display: grid;
       grid-template-columns: 112px 1fr;
@@ -135,46 +140,85 @@
     #stats { margin: 4px 0 0; color: var(--muted); min-height: 1.2em; }
     .empty { margin: 0; color: var(--muted); }
     .hint { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+    .lang {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .lang select {
+      font: inherit;
+      color: var(--text);
+      background: #14181d;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 4px 8px;
+    }
+    .meta { display: flex; gap: 8px; align-items: center; min-width: 0; }
+    .app-icon { width: 16px; height: 16px; flex: none; }
+    .modes { margin-bottom: 10px; }
   </style>
 </head>
 <body>
   <main>
-    <h1>Pantalla completa del Mac</h1>
-    <p class="lead">Se transmite el monitor entero, con el escritorio, las ventanas y el puntero. La tele solo abre un reproductor.</p>
+    <label class="lang">
+      <span data-i18n="language">Language</span>
+      <select id="language" autocomplete="off">
+        <option value="en">English</option>
+        <option value="es">Español</option>
+      </select>
+    </label>
+    <h1 data-i18n="heading">Share this computer</h1>
+    <p class="lead" data-i18n="lead">Send the whole screen or a single window. The TV only opens a full-screen player.</p>
     <p id="access" hidden></p>
     <section>
       <div class="row">
-        <h2>Monitor</h2>
-        <button class="ghost" id="refresh" type="button">Actualizar</button>
+        <h2 data-i18n="shareHeading">What to share</h2>
+        <button class="ghost" id="refresh" type="button" data-i18n="refresh">Refresh</button>
       </div>
+      <fieldset class="modes">
+        <label class="choice">
+          <input type="radio" name="mode" value="screen" checked>
+          <span><span data-i18n="modeScreen">Entire screen</span> <small data-i18n="modeScreenDetail">The desktop, every window, and the pointer.</small></span>
+        </label>
+        <label class="choice">
+          <input type="radio" name="mode" value="window">
+          <span><span data-i18n="modeWindow">One window</span> <small data-i18n="modeWindowDetail">Only that app. You can keep working in other apps on top.</small></span>
+        </label>
+      </fieldset>
       <div class="screens" id="screens"></div>
+      <p class="hint" id="window-hint" hidden data-i18n="windowHint">Leave that window open and not minimized. Other apps can cover it; they will not appear on the TV. The TV shows it full screen.</p>
     </section>
     <section>
-      <h2>Calidad</h2>
+      <h2 data-i18n="quality">Quality</h2>
       <fieldset>
         <label class="choice">
           <input type="radio" name="preset" value="fluido" checked>
-          <span>Fluido <small>1280×720 a 30 fps. Es el ajuste de baja latencia para la QM43C.</small></span>
+          <span><span data-i18n="fluido">Smooth</span> <small data-i18n="fluidoDetail">1280×720 at 30 fps. The low-latency setting for the QM43C.</small></span>
         </label>
         <label class="choice">
           <input type="radio" name="preset" value="nitido">
-          <span>Nítido <small>1920×1080 a 30 fps. Más detalle, más trabajo para el decodificador.</small></span>
+          <span><span data-i18n="nitido">Sharp</span> <small data-i18n="nitidoDetail">1920×1080 at 30 fps. More detail, more work for the decoder.</small></span>
         </label>
       </fieldset>
     </section>
     <section>
-      <h2>URL de la tele</h2>
-      <p class="hint">Ábrela en el navegador de la QM43C. El Mac y la tele tienen que estar en la misma red. La misma dirección sale en la consola.</p>
+      <h2 data-i18n="urlHeading">TV address</h2>
+      <p class="hint" data-i18n="urlHint">Open it in the QM43C browser. This computer and the TV must be on the same network. The same address is printed in the console.</p>
       <div id="urls"></div>
     </section>
-    <label class="check">
+    <label class="check" id="hide-row">
       <input id="hide-window" type="checkbox">
-      <span>Ocultar esta ventana al transmitir, para que no salga en el monitor. Command+Shift+M la trae de vuelta.</span>
+      <span data-i18n="hideControl">Hide this window while sharing so it does not appear on the screen. Command+Shift+M brings it back.</span>
     </label>
-    <button id="start" type="button">Transmitir este monitor</button>
-    <p id="status">Elige el monitor y pulsa transmitir. La captura todavía no empieza.</p>
+    <button id="start" type="button" data-i18n="startScreen">Share this screen</button>
+    <p id="status" data-i18n="statusIdle">Choose what to share. Capture has not started.</p>
     <p id="stats"></p>
   </main>
+  <script src="i18n.js"></script>
   <script src="sdp.js"></script>
   <script src="sender.js"></script>
 </body>

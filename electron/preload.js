@@ -1,7 +1,8 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('espejo', {
-  listScreens: () => ipcRenderer.invoke('list-screens'),
+  listSources: (kind) => ipcRenderer.invoke('list-sources', kind),
+  locale: () => ipcRenderer.invoke('app-locale'),
   setSource: (id) => ipcRenderer.invoke('set-source', id),
   screenAccess: () => ipcRenderer.invoke('screen-access'),
   viewerUrls: () => ipcRenderer.invoke('viewer-urls'),
