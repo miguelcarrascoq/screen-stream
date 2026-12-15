@@ -78,10 +78,10 @@ const iconPath = path.join(__dirname, '../build/icon.png');
 
 function createWindow(controlUrl) {
   const win = new BrowserWindow({
-    width: 460,
-    height: 860,
-    minWidth: 380,
-    minHeight: 720,
+    width: 980,
+    height: 620,
+    minWidth: 800,
+    minHeight: 520,
     title: 'Espejo ' + app.getVersion(),
     backgroundColor: '#121417',
     icon: fs.existsSync(iconPath) ? iconPath : undefined,

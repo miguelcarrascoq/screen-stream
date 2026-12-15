@@ -10,6 +10,12 @@ Este archivo sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). 
 
 Un commit `feat` sube la menor, y `fix` o `perf` suben el parche. El hook `commit-msg` escribe la entrada en este archivo. `docs`, `chore`, `test` y el resto no cambian el número.
 
+## [1.2.0] - 2026-12-15
+
+### Añadido
+
+- La ventana de control usa el ancho del escritorio y el icono tiene fondo transparente.
+
 ## [1.1.0] - 2026-12-14
 
 ### Añadido
@@ -44,3 +50,4 @@ Un commit `feat` sube la menor, y `fix` o `perf` suben el parche. El hook `commi
 [1.0.1]: https://github.com/miguelcarrascoq/screen-stream/releases/tag/v1.0.1
 [1.0.0]: https://github.com/miguelcarrascoq/screen-stream/releases/tag/v1.0.0
 [1.1.0]: https://github.com/miguelcarrascoq/screen-stream/releases/tag/v1.1.0
+[1.2.0]: https://github.com/miguelcarrascoq/screen-stream/releases/tag/v1.2.0
