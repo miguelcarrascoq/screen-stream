@@ -29,10 +29,15 @@
       padding: 22px 18px 28px;
     }
     h1 {
-      margin: 0 0 6px;
+      margin: 0;
       font-size: 22px;
       font-weight: 650;
       letter-spacing: -0.03em;
+    }
+    .version {
+      margin: 2px 0 6px;
+      color: var(--muted);
+      font-size: 12px;
     }
     .lead {
       margin: 0 0 18px;
@@ -172,6 +177,7 @@
       </select>
     </label>
     <h1 data-i18n="heading">Share this computer</h1>
+    <p class="version" id="app-version" hidden></p>
     <p class="lead" data-i18n="lead">Send the whole screen or a single window. The TV only opens a full-screen player.</p>
     <p id="access" hidden></p>
     <section>

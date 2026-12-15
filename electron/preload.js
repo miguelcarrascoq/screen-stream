@@ -9,4 +9,5 @@ contextBridge.exposeInMainWorld('espejo', {
   setHiddenWhileLive: (hidden) => ipcRenderer.invoke('set-hidden-while-live', hidden),
   hideWindow: () => ipcRenderer.invoke('hide-if-live'),
   platform: process.platform,
+  version: () => ipcRenderer.invoke('app-version'),
 });

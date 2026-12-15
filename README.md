@@ -6,13 +6,13 @@ You can share the whole monitor or a single window. With a window, the rest of t
 
 ## Download
 
-The current release is [v1.0.0](https://github.com/miguelcarrascoq/screen-stream/releases/latest).
+The current release is [v1.0.1](https://github.com/miguelcarrascoq/screen-stream/releases/latest). The version history is in [RELEASE.md](RELEASE.md). Versions follow [Semantic Versioning](https://semver.org/).
 
-- [Espejo 1.0.0 for Apple Silicon](https://github.com/miguelcarrascoq/screen-stream/releases/download/v1.0.0/Espejo-1.0.0-arm64-mac.zip)
-- [Espejo 1.0.0 for Intel Macs](https://github.com/miguelcarrascoq/screen-stream/releases/download/v1.0.0/Espejo-1.0.0-x64-mac.zip)
-- [Espejo 1.0.0 for Windows (64-bit installer)](https://github.com/miguelcarrascoq/screen-stream/releases/download/v1.0.0/Espejo-Setup-1.0.0.exe)
+- [Espejo 1.0.1 for Apple Silicon](https://github.com/miguelcarrascoq/screen-stream/releases/download/v1.0.1/Espejo-1.0.1-arm64-mac.zip)
+- [Espejo 1.0.1 for Intel Macs](https://github.com/miguelcarrascoq/screen-stream/releases/download/v1.0.1/Espejo-1.0.1-x64-mac.zip)
+- [Espejo 1.0.1 for Windows (64-bit installer)](https://github.com/miguelcarrascoq/screen-stream/releases/download/v1.0.1/Espejo-Setup-1.0.1.exe)
 
-Unzip the Mac archive and open `Espejo.app`. The Mac builds are signed with a Developer ID Application certificate. Notarization is not in this release: Apple reports that a required developer agreement for the signing team is missing or expired. The first time you open the app, Control-click `Espejo.app` and choose Open. Grant Screen Recording to **Espejo**, not to Electron.
+Unzip the Mac archive and open `Espejo.app`. The Mac builds are signed with a Developer ID Application certificate and notarized, so Gatekeeper opens them. Grant Screen Recording to **Espejo**, not to Electron.
 
 The Windows installer is not code-signed. SmartScreen warns the first time; continue with More info → Run anyway. An Apple certificate cannot sign a Windows executable.
 
@@ -56,7 +56,7 @@ The TV has no selector. It uses the browser language: Spanish when the televisio
 
 ## Rebuilding the binaries
 
-`npm run dist:mac` writes `dist/Espejo-1.0.0-arm64-mac.zip` (Apple Silicon) and `dist/Espejo-1.0.0-x64-mac.zip` (Intel). Each zip contains `Espejo.app`. `npm run dist:win` writes `dist/Espejo-Setup-1.0.0.exe`, the 64-bit Windows installer.
+`npm run dist:mac` writes `dist/Espejo-<version>-arm64-mac.zip` (Apple Silicon) and `dist/Espejo-<version>-x64-mac.zip` (Intel). `<version>` is the `version` field in `package.json`. Each zip contains `Espejo.app`. `npm run dist:win` writes `dist/Espejo-Setup-<version>.exe`, the 64-bit Windows installer.
 
 Those files are not committed. Apple signing has to happen on a Mac that has the **Developer ID Application** certificate in the keychain, followed by notarization. A developer account on its own does not sign the file.
 

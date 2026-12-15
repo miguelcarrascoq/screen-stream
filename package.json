@@ -1,7 +1,7 @@
 {
   "name": "espejo-qm43c",
   "productName": "Espejo QM43C",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Transmite un monitor o una ventana de macOS o Windows por WebRTC a una Samsung QM43C.",
   "main": "electron/main.js",
@@ -25,6 +25,7 @@
     "appId": "cl.espejo.qm43c",
     "productName": "Espejo",
     "asar": true,
+    "icon": "build/icon.png",
     "directories": {
       "output": "dist"
     },

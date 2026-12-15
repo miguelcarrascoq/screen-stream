@@ -588,6 +588,15 @@
       });
     }
 
+    if (api.version) {
+      api.version().then(function (version) {
+        var versionEl = document.getElementById('app-version');
+        if (!versionEl || !version) return;
+        versionEl.hidden = false;
+        versionEl.textContent = version;
+      }).catch(function () {});
+    }
+
     api.locale().then(function (detected) {
       useLocale(window.MirrorI18n.resolveLocale(detected, savedLocale()));
     }).catch(function () {

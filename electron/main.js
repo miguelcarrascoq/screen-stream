@@ -1,4 +1,5 @@
 const { app, BrowserWindow, desktopCapturer, session, ipcMain, systemPreferences, globalShortcut, powerSaveBlocker } = require('electron');
+const fs = require('fs');
 const path = require('path');
 const { createApp, listen } = require('../src/signaling');
 const { viewerUrls } = require('../src/lan');
@@ -73,14 +74,17 @@ async function listCaptureSources(kind) {
   }));
 }
 
+const iconPath = path.join(__dirname, '../build/icon.png');
+
 function createWindow(controlUrl) {
   const win = new BrowserWindow({
     width: 460,
     height: 860,
     minWidth: 380,
     minHeight: 720,
-    title: 'Espejo QM43C',
+    title: 'Espejo ' + app.getVersion(),
     backgroundColor: '#121417',
+    icon: fs.existsSync(iconPath) ? iconPath : undefined,
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -96,6 +100,9 @@ function createWindow(controlUrl) {
 }
 
 app.whenReady().then(async () => {
+  if (!app.isPackaged && process.platform === 'darwin' && fs.existsSync(iconPath)) {
+    app.dock.setIcon(iconPath);
+  }
   powerSaveBlocker.start('prevent-app-suspension');
 
   session.defaultSession.setDisplayMediaRequestHandler(async (request, callback) => {
@@ -138,6 +145,7 @@ app.whenReady().then(async () => {
 
   ipcMain.handle('list-sources', (_event, kind) => listCaptureSources(kind));
   ipcMain.handle('app-locale', () => appLocale());
+  ipcMain.handle('app-version', () => app.getVersion());
   ipcMain.handle('set-source', (_event, id) => {
     selectedSourceId = typeof id === 'string' ? id : null;
     return true;

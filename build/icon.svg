@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <rect width="1024" height="1024" fill="#121417"/>
+  <rect x="468" y="808" width="88" height="72" fill="#d7e26a"/>
+  <rect x="292" y="868" width="440" height="52" rx="26" fill="#d7e26a"/>
+  <rect x="196" y="104" width="632" height="736" rx="104" fill="#d7e26a"/>
+  <defs>
+    <clipPath id="glass">
+      <rect x="256" y="164" width="512" height="616" rx="64"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#glass)">
+    <rect x="256" y="164" width="512" height="616" fill="#1a1f18"/>
+    <rect x="256" y="164" width="512" height="292" fill="#d7e26a"/>
+    <rect x="256" y="456" width="512" height="72" fill="#8f9a45"/>
+    <polygon points="300,164 470,164 360,780 256,780" fill="#ffffff" opacity="0.16"/>
+  </g>
+</svg>
